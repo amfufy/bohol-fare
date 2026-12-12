@@ -713,7 +713,7 @@ if(!path) return;
 O.lines.push(L.polyline(path, {color:'#3EF3FF', weight:9, opacity:real?.35:.12, dashArray:real?null:'6 8'}).addTo(O.map));
 O.lines.push(L.polyline(path, {color:'#FF4FA3', weight:4, opacity:.95, dashArray:real?null:'6 8'}).addTo(O.map));
 },
-fit: function(points){ O.silent=true; O.map.fitBounds(points, {padding:[60,60], maxZoom:16}); },
+fit: function(points){ O.silent=true; O.map.fitBounds(points, {paddingTopLeft:[60,100], paddingBottomRight:[60,70], maxZoom:16}); },
 reverse: function(lat,lng){
 return getJSON('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat='+lat+'&lon='+lng).then(function(j){
 var a=(j&&j.address)||{}, names=[], bohol=JSON.stringify(a).indexOf('Bohol')>-1;

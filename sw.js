@@ -1,6 +1,6 @@
 /* Bohol Fare Calculator service worker.
    Change VERSION whenever you publish a new index.html so phones pick up the update. */
-var VERSION = 'bohol-fare-v1';
+var VERSION = 'bohol-fare-v2';
 var SHELL = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-192.png',
   './icons/maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
