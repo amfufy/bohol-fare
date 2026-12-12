@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Bohol Fare Calculator · Happy Hobby BHL",
+  "short_name": "Bohol Fare",
+  "description": "Know your fare before you ride. Set pick-up and drop-off on the map and see the route, travel time and posted Tagbilaran fares for every ride in Bohol.",
+  "lang": "en-PH",
+  "start_url": "./?source=app",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#120B26",
+  "theme_color": "#120B26",
+  "categories": ["travel", "navigation", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="en-PH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bohol Fare Calculator · Happy Hobby BHL</title>
+<meta name="description" content="Know your fare before you ride. Pick-up and drop-off on the map, route, travel time and posted Tagbilaran fares for every ride in Bohol.">
+<meta name="theme-color" content="#120B26">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bohol Fare">
+<style>
+/* App frame only. The calculator's own styles are untouched. */
+html,body{margin:0;background:#120B26;}
+body{min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);-webkit-tap-highlight-color:transparent;}
+#hhfare .ticket-col{top:16px;}           /* no GHL header above it in the app */
+#hhfare .foot{padding-bottom:calc(40px + env(safe-area-inset-bottom) + 72px);}
+.hhapp-bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99999;
+  display:flex;gap:12px;align-items:center;max-width:560px;margin:0 auto;background:#FFF7FB;color:#1E1630;
+  padding:12px 14px;box-shadow:5px 5px 0 #E2317F,7px 7px 0 2px #5B2A86;font:600 15px/1.35 'Exo 2','Segoe UI',system-ui,sans-serif;}
+.hhapp-bar img{width:40px;height:40px;flex:none;}
+.hhapp-bar p{margin:0;flex:1;}
+.hhapp-bar b{display:block;font:800 14px 'Orbitron','Exo 2',sans-serif;}
+.hhapp-bar button{appearance:none;cursor:pointer;border:2px solid #1E1630;background:#1E1630;color:#fff;padding:9px 14px;font:700 15px 'Exo 2',system-ui,sans-serif;box-shadow:3px 3px 0 #3EF3FF;}
+.hhapp-bar .x{background:none;color:#1E1630;box-shadow:none;border:0;font-size:22px;padding:4px 6px;line-height:1;}
+.hhapp-bar[hidden],.hhapp-off[hidden]{display:none !important;}
+.hhapp-off{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:99998;
+  background:#251848;color:#F4EEFF;border:2px solid #B6FF3B;padding:8px 14px;font:600 14px 'Exo 2',system-ui,sans-serif;max-width:calc(100% - 24px);text-align:center;}
+.hhapp-share{display:inline-block;width:14px;height:16px;vertical-align:-2px;}
+/* phones: keep the calculator's "Total fare" bar clear of the home indicator, and lift the install bar above it */
+@media (max-width:960px){
+  #hhfare .tbar{padding-bottom:calc(10px + env(safe-area-inset-bottom));}
+  body:has(#hf-tbar:not([hidden])) .hhapp-bar{bottom:calc(80px + env(safe-area-inset-bottom));}
+}
+</style>
+</head>
+<body>
+<!-- ============================================================
+HAPPY HOBBY BHL · BOHOL FARE CALCULATOR
+Paste into a GHL Custom HTML/Code element (full-width section,
+one column, padding 0). Rates are in the RATES block below.
+============================================================= -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Exo+2:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+#hhfare{
+--space:#120B26; --panel:#1C1238; --panel-2:#251848; --line:#3A2A66;
+--pink:#E2317F; --pink-hi:#FF4FA3; --grape:#5B2A86; --cyan:#3EF3FF; --lime:#B6FF3B;
+--ink:#F4EEFF; --muted:#B9ACDA; --paper:#FFF7FB; --paper-ink:#1E1630;
+--title:'Orbitron','Exo 2','Arial Black',sans-serif;
+--body:'Exo 2','Segoe UI',system-ui,sans-serif;
+position:relative; overflow:hidden; overflow:clip; color:var(--ink); font-family:var(--body);
+font-size:17px; line-height:1.6; background-color:var(--space);
+background-image:
+radial-gradient(1px 1px at 20px 30px,#ffffff55 50%,transparent 51%),
+radial-gradient(1px 1px at 90px 120px,#3EF3FF66 50%,transparent 51%),
+radial-gradient(2px 2px at 160px 60px,#FF4FA344 50%,transparent 51%);
+background-size:200px 160px;
+}
+#hhfare::after{content:"";position:absolute;inset:0;pointer-events:none;
+background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);}
+#hhfare *,#hhfare *::before,#hhfare *::after{box-sizing:border-box;}
+#hhfare h1,#hhfare h2,#hhfare h3,#hhfare p{margin:0;}
+#hhfare .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 20px;}
+
+/* ---------- hero ---------- */
+#hhfare .hero{padding:64px 0 36px;}
+#hhfare .hero h1{font-family:var(--title);font-weight:900;font-size:clamp(34px,6vw,68px);
+line-height:1.05;letter-spacing:.01em;color:#fff;text-shadow:4px 4px 0 var(--pink),8px 8px 0 var(--grape);max-width:14ch;}
+#hhfare .hero p{margin-top:22px;max-width:58ch;color:var(--muted);font-size:18px;}
+#hhfare .hero .src{margin-top:18px;display:inline-block;border:2px solid var(--cyan);color:var(--cyan);
+padding:6px 12px;font-weight:600;font-size:14px;}
+
+/* ---------- calculator layout ---------- */
+#hhfare .calc{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start;padding-bottom:56px;}
+#hhfare .panel{background:var(--panel);border:2px solid var(--line);box-shadow:6px 6px 0 var(--grape);padding:24px;}
+#hhfare .modes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:24px;}
+#hhfare .mode{appearance:none;cursor:pointer;background:var(--panel-2);color:var(--ink);border:2px solid var(--line);
+padding:12px 6px;font:700 13px/1.25 var(--body);text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;}
+#hhfare .mode svg{width:34px;height:22px;}
+#hhfare .mode:hover{border-color:var(--cyan);}
+#hhfare .mode[aria-pressed="true"]{background:var(--pink);border-color:var(--pink-hi);color:#fff;box-shadow:4px 4px 0 var(--cyan);transform:translate(-2px,-2px);}
+#hhfare .mode:focus-visible,#hhfare button:focus-visible,#hhfare select:focus-visible,#hhfare input:focus-visible{outline:3px solid var(--lime);outline-offset:2px;}
+
+#hhfare .field{margin-top:18px;}
+#hhfare .field:first-child{margin-top:0;}
+#hhfare label.lbl{display:block;font-weight:700;margin-bottom:8px;}
+#hhfare .hint{color:var(--muted);font-size:14px;margin-top:6px;}
+#hhfare select,#hhfare input[type=number],#hhfare input[type=search]{width:100%;background:var(--space);color:var(--ink);
+border:2px solid var(--line);padding:12px 14px;font:600 16px var(--body);border-radius:0;}
+#hhfare select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--cyan) 50%),linear-gradient(135deg,var(--cyan) 50%,transparent 50%);
+background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:40px;}
+#hhfare .stepper{display:flex;align-items:stretch;width:max-content;border:2px solid var(--line);}
+#hhfare .stepper button{appearance:none;cursor:pointer;width:48px;background:var(--panel-2);color:var(--cyan);border:0;font:800 22px var(--title);}
+#hhfare .stepper button:hover{background:var(--grape);}
+#hhfare .stepper output{min-width:64px;display:grid;place-items:center;font:800 22px var(--title);background:var(--space);}
+#hhfare .check{display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer;}
+#hhfare .check input{width:20px;height:20px;accent-color:var(--pink);margin-top:3px;flex:none;}
+
+#hhfare .bags{display:grid;gap:8px;}
+#hhfare .bag{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;background:var(--space);border:2px solid var(--line);padding:8px 10px;}
+#hhfare .bag input{width:90px;padding:8px 10px;}
+#hhfare .bag .fee{font-weight:700;color:var(--lime);min-width:64px;text-align:right;}
+#hhfare .bag .rm{appearance:none;cursor:pointer;background:none;border:0;color:var(--muted);font-size:20px;line-height:1;padding:4px 6px;}
+#hhfare .bag .rm:hover{color:var(--pink-hi);}
+#hhfare .add{appearance:none;cursor:pointer;margin-top:10px;background:none;color:var(--cyan);border:2px dashed var(--cyan);padding:10px 14px;font:700 15px var(--body);}
+#hhfare .add:hover{background:rgba(62,243,255,.08);}
+#hhfare .note{margin-top:16px;border-left:4px solid var(--lime);background:rgba(182,255,59,.07);padding:10px 14px;font-size:15px;}
+#hhfare .note.warn{border-color:var(--pink-hi);background:rgba(255,79,163,.08);}
+#hhfare [hidden]{display:none !important;}
+
+/* ---------- the ticket (signature element) ---------- */
+#hhfare .ticket-col{position:sticky;top:110px;}
+#hhfare .ticket{position:relative;background:var(--paper);color:var(--paper-ink);padding:26px 24px 22px;
+box-shadow:8px 8px 0 var(--pink),10px 10px 0 2px var(--grape);}
+#hhfare .t-total{position:relative;}
+#hhfare .t-total::before,#hhfare .t-total::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--space);}
+#hhfare .t-total::before{left:-35px;} #hhfare .t-total::after{right:-35px;}
+#hhfare .t-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;}
+#hhfare .t-brand{font:800 13px var(--title);color:var(--grape);letter-spacing:.04em;}
+#hhfare .t-route{margin-top:6px;font:800 20px/1.25 var(--title);}
+#hhfare .stamp{flex:none;transform:rotate(-8deg);border:2px solid var(--pink);color:var(--pink);font:800 10px/1.2 var(--title);padding:5px 7px;text-align:center;}
+#hhfare .t-lines{margin:18px 0 0;padding:14px 0 0;border-top:2px dashed #C9B8E6;display:grid;gap:6px;font-size:15px;}
+#hhfare .t-line{display:flex;justify-content:space-between;gap:12px;}
+#hhfare .t-line span:last-child{font-weight:700;white-space:nowrap;}
+#hhfare .t-total{margin-top:16px;padding-top:16px;border-top:2px dashed #C9B8E6;}
+#hhfare .t-total .k{font-weight:700;font-size:15px;color:#5a4a7a;}
+#hhfare .t-total .v{font:900 clamp(34px,5vw,46px)/1.05 var(--title);color:var(--paper-ink);margin-top:4px;word-break:break-word;}
+#hhfare .t-total .pp{margin-top:6px;font-weight:700;color:var(--pink);}
+#hhfare .t-foot{margin-top:16px;font-size:13px;color:#5a4a7a;}
+#hhfare .t-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;}
+#hhfare .btn{appearance:none;cursor:pointer;border:2px solid var(--paper-ink);background:var(--paper-ink);color:#fff;padding:11px 16px;font:700 15px var(--body);box-shadow:4px 4px 0 var(--cyan);}
+#hhfare .btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--cyan);}
+#hhfare .btn.ghost{background:transparent;color:var(--paper-ink);box-shadow:none;}
+#hhfare .ticket.print{animation:hhPrint .35s ease-out;}
+@keyframes hhPrint{from{transform:translateY(-10px);opacity:.55}to{transform:none;opacity:1}}
+
+/* ---------- rate boards ---------- */
+#hhfare .boards{padding:8px 0 64px;}
+#hhfare .boards-head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:22px;}
+#hhfare h2{font:900 clamp(24px,3.4vw,36px)/1.15 var(--title);color:#fff;text-shadow:3px 3px 0 var(--pink);}
+#hhfare .boards-head p{color:var(--muted);margin-top:8px;max-width:60ch;}
+#hhfare .boards-head input{max-width:320px;}
+#hhfare .grid{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;}
+#hhfare .board{background:var(--panel);border:2px solid var(--line);}
+#hhfare .board h3{font:800 16px/1.3 var(--title);padding:14px 16px;background:var(--grape);color:#fff;}
+#hhfare .board .sub{padding:8px 16px;font-size:13px;color:var(--muted);border-bottom:2px solid var(--line);}
+#hhfare .board table{width:100%;border-collapse:collapse;font-size:15px;}
+#hhfare .board td,#hhfare .board th{padding:7px 16px;text-align:left;border-bottom:1px solid var(--line);}
+#hhfare .board th{font-size:13px;color:var(--cyan);font-weight:700;}
+#hhfare .board td.num,#hhfare .board th.num{text-align:right;white-space:nowrap;}
+#hhfare .board tr:last-child td{border-bottom:0;}
+#hhfare .board tr.hit td{background:rgba(62,243,255,.1);}
+#hhfare .empty{display:none;margin-top:16px;color:var(--muted);}
+
+#hhfare .foot{border-top:2px solid var(--line);padding:28px 0 40px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;}
+#hhfare .foot p{color:var(--muted);font-size:14px;max-width:70ch;}
+#hhfare .slogan{font:900 18px var(--title);color:#fff;background:linear-gradient(90deg,#FF9A7A,var(--pink));padding:10px 16px;text-shadow:2px 2px 0 var(--grape);box-shadow:4px 4px 0 var(--grape);}
+
+#hhfare .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);}
+/* fare/ticket layout fixes: tap targets, long names, mobile */
+#hhfare .addr .chg,#hhfare .bag .rm{min-height:40px;min-width:40px;}
+#hhfare .stepper button,#hhfare .stepper output{min-height:44px;}
+#hhfare .add{min-height:44px;}
+#hhfare .t-route,#hhfare .t-line span:first-child{overflow-wrap:anywhere;}
+#hhfare .btn{min-height:44px;}
+#hhfare .tbar{display:none;}
+@media (max-width:960px){
+#hhfare .tbar{position:fixed;left:0;right:0;bottom:0;z-index:1500;display:flex;align-items:center;justify-content:space-between;gap:12px;
+width:100%;min-height:56px;padding:10px 16px;background:var(--paper);color:var(--paper-ink);border:0;border-top:3px solid var(--pink);
+box-shadow:0 -4px 0 var(--grape);font:700 14px var(--body);cursor:pointer;text-align:left;appearance:none;}
+#hhfare .tbar b{font:900 20px var(--title);white-space:nowrap;}
+#hhfare .tbar .go{color:var(--pink);white-space:nowrap;}
+}
+@media (max-width:620px){
+#hhfare .opt{grid-template-columns:auto 1fr;}
+#hhfare .opt .amt{grid-column:2;text-align:left;}
+}
+
+@media (max-width:960px){
+#hhfare .calc{grid-template-columns:1fr;}
+#hhfare .ticket-col{position:static;}
+}
+@media (max-width:620px){
+#hhfare .hero{padding:44px 0 28px;}
+#hhfare .panel{padding:18px;}
+#hhfare .bag{grid-template-columns:1fr auto auto;}
+#hhfare .bag .bn{grid-column:1/-1;}
+#hhfare .grid{grid-template-columns:1fr;}
+#hhfare .boards-head input{max-width:none;}
+}
+@media (prefers-reduced-motion:reduce){
+#hhfare .ticket.print{animation:none;}
+#hhfare .mode[aria-pressed="true"],#hhfare .btn:hover{transform:none;}
+}
+
+/* ---------- point to point ---------- */
+#hhfare .mode{flex-direction:row;justify-content:center;font-size:15px;padding:14px 10px;}
+#hhfare .route{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;}
+#hhfare .route .stack{display:grid;gap:14px;}
+#hhfare .swap{appearance:none;cursor:pointer;width:48px;height:48px;margin-bottom:34px;background:var(--panel-2);color:var(--cyan);border:2px solid var(--line);font:800 20px var(--title);}
+#hhfare .swap:hover{border-color:var(--cyan);}
+#hhfare .near{appearance:none;cursor:pointer;background:none;border:0;color:var(--cyan);font:600 14px var(--body);padding:6px 0 0;text-decoration:underline;text-underline-offset:3px;}
+#hhfare .opts{display:grid;gap:10px;}
+#hhfare .opt{appearance:none;cursor:pointer;text-align:left;width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;
+background:var(--space);color:var(--ink);border:2px solid var(--line);padding:12px 14px;font-family:var(--body);}
+#hhfare .opt:hover{border-color:var(--cyan);}
+#hhfare .opt[aria-checked="true"]{border-color:var(--pink-hi);box-shadow:4px 4px 0 var(--pink);}
+#hhfare .opt .dot{width:18px;height:18px;border:2px solid var(--muted);display:grid;place-items:center;}
+#hhfare .opt[aria-checked="true"] .dot{border-color:var(--pink-hi);}
+#hhfare .opt[aria-checked="true"] .dot::after{content:"";width:8px;height:8px;background:var(--pink-hi);}
+#hhfare .opt b{display:block;font-size:16px;}
+#hhfare .opt small{display:block;color:var(--muted);font-size:13px;line-height:1.4;}
+#hhfare .opt .amt{font:800 16px var(--title);color:var(--lime);text-align:right;white-space:nowrap;}
+#hhfare .addlink{display:block;margin:-6px 0 12px;padding:6px 0;min-height:40px;background:none;border:0;color:var(--cyan);font:600 14px var(--body);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;}
+#hhfare .addp{border:2px solid var(--cyan);background:var(--panel-2);padding:14px;margin:0 0 14px;display:grid;gap:8px;}
+#hhfare .addp[hidden]{display:none;}
+#hhfare .addp-t{margin:0;font:800 16px var(--body);color:#fff;}
+#hhfare .addp-s{margin:0;font-size:14px;color:var(--lime);}
+#hhfare .addp label{font-size:13px;color:var(--muted);font-weight:600;}
+#hhfare .addp label span{font-weight:400;}
+#hhfare .addp input{width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:2px solid var(--line);background:var(--space);color:#fff;font:500 16px var(--body);}
+#hhfare .addp .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
+#hhfare .addp-b{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px;}
+#hhfare .addp-b .btn.ghost{color:#fff;border-color:var(--line);}
+#hhfare .addp-m{margin:0;font-size:14px;color:var(--muted);min-height:1em;}
+#hhfare .addp-m.ok{color:var(--lime);} #hhfare .addp-m.err{color:var(--pink-hi);}
+#hhfare .empty-opts{border:2px dashed var(--line);padding:14px;color:var(--muted);font-size:15px;}
+#hhfare .how{margin-top:20px;background:var(--panel);border:2px solid var(--line);padding:18px 20px;max-width:760px;}
+#hhfare .how h3{font:800 17px var(--title);color:#fff;margin-bottom:8px;}
+#hhfare .how p{color:var(--muted);font-size:15px;}
+#hhfare .how p+p{margin-top:8px;}
+
+/* ---------- map pins ---------- */
+#hhfare .pts{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;}
+#hhfare .pts .stack{display:grid;gap:12px;}
+#hhfare .pt{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;}
+#hhfare .pt .lbl{grid-column:2;margin:0;}
+#hhfare .pt .pinb{grid-row:2;}
+#hhfare .pt .sbox{grid-column:2;position:relative;}
+#hhfare .pt .near{grid-column:2;justify-self:start;}
+#hhfare .pinb{width:34px;height:34px;display:grid;place-items:center;font:900 15px var(--title);color:#fff;border:2px solid #fff;}
+#hhfare .pinb.a{background:var(--pink);box-shadow:3px 3px 0 var(--grape);}
+#hhfare .pinb.b{background:#0aa8b5;box-shadow:3px 3px 0 var(--grape);}
+#hhfare .sugg{list-style:none;margin:0;padding:0;position:absolute;left:0;right:0;top:100%;z-index:1200;background:var(--panel-2);border:2px solid var(--cyan);max-height:300px;overflow:auto;box-shadow:6px 6px 0 var(--grape);}
+#hhfare .sugg li{padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--line);font-size:15px;line-height:1.35;}
+#hhfare .sugg li small{display:block;color:var(--muted);font-size:12px;}
+#hhfare .sugg li[aria-selected="true"],#hhfare .sugg li:hover{background:var(--grape);}
+#hhfare .swap{margin-bottom:0;}
+#hhfare .maptools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;font-size:14px;color:var(--muted);}
+#hhfare .maptools button{appearance:none;cursor:pointer;background:var(--space);color:var(--ink);border:2px solid var(--line);padding:6px 12px;font:700 14px var(--body);}
+#hhfare .maptools button[aria-pressed="true"]{border-color:var(--lime);color:var(--lime);}
+#hhfare .mapbox{position:relative;margin-top:10px;border:2px solid var(--line);box-shadow:5px 5px 0 var(--grape);}
+#hhfare #hf-map{height:400px;background:#0d0a1c;}
+#hhfare .chips{position:absolute;left:10px;bottom:10px;z-index:900;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none;}
+#hhfare .chip{background:var(--paper);color:var(--paper-ink);font:800 14px var(--title);padding:7px 11px;box-shadow:3px 3px 0 var(--pink);}
+#hhfare .rpref{display:inline-flex;pointer-events:auto;box-shadow:3px 3px 0 var(--cyan);}
+#hhfare .rpref[hidden]{display:none;}
+#hhfare .rpref button{appearance:none;cursor:pointer;min-height:36px;padding:6px 12px;border:2px solid var(--paper-ink);background:var(--paper);color:var(--paper-ink);font:700 13px var(--body);}
+#hhfare .rpref button+button{border-left:0;}
+#hhfare .rpref button[aria-pressed="true"]{background:var(--paper-ink);color:#fff;}
+#hhfare .chip.dim{background:var(--panel-2);color:var(--muted);box-shadow:none;font-family:var(--body);font-weight:600;}
+#hhfare .leaflet-container{font-family:var(--body);}
+#hhfare .leaflet-container img{max-width:none !important;max-height:none !important;}
+#hhfare .leaflet-control-attribution{background:rgba(18,11,38,.8);color:var(--muted);}
+#hhfare .leaflet-control-attribution a{color:var(--cyan);}
+#hhfare .leaflet-tile-pane .hh-dim{filter:invert(1) hue-rotate(200deg) brightness(.95) contrast(.9) saturate(.7);}
+#hhfare .hh-pin{width:30px;height:30px;display:grid;place-items:center;font:900 14px var(--title);color:#fff;border:2px solid #fff;transform:translate(0,-6px);}
+#hhfare .hh-pin.a{background:var(--pink);box-shadow:3px 3px 0 #1E1630;}
+#hhfare .hh-pin.b{background:#0aa8b5;box-shadow:3px 3px 0 #1E1630;}
+@media (max-width:620px){ #hhfare #hf-map{height:320px;} }
+
+/* ---------- ride-hailing map ---------- */
+#hhfare .ride-top{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:stretch;}
+#hhfare .addrs{display:grid;border:2px solid var(--line);background:var(--space);}
+#hhfare .addr{display:grid;grid-template-columns:30px 1fr auto;gap:12px;align-items:center;padding:10px 12px;}
+#hhfare .addr+.addr{border-top:1px dashed var(--line);}
+#hhfare .addr .k{display:block;font-size:12px;color:var(--muted);font-weight:600;}
+#hhfare .addr .v{display:block;font-weight:700;font-size:16px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#hhfare .addr.on{background:rgba(255,79,163,.08);box-shadow:inset 4px 0 0 var(--pink-hi);}
+#hhfare .addr .pinb{width:30px;height:30px;font-size:13px;}
+#hhfare .addr .chg{appearance:none;cursor:pointer;background:none;border:2px solid var(--line);color:var(--cyan);font:700 13px var(--body);padding:5px 10px;}
+#hhfare .addr .chg:hover{border-color:var(--cyan);}
+#hhfare .swap{height:auto;width:46px;margin:0;}
+#hhfare .qwrap{position:relative;margin-top:12px;}
+#hhfare .qwrap input{padding-left:42px;background-image:radial-gradient(circle at 19px 50%,transparent 6px,var(--cyan) 6px,var(--cyan) 8px,transparent 8px);}
+#hhfare .sugg li.by{cursor:default;font-size:12px;color:var(--muted);text-align:right;background:none;}
+#hhfare .mapbox{position:relative;margin-top:12px;border:2px solid var(--line);box-shadow:5px 5px 0 var(--grape);overflow:hidden;}
+#hhfare #hf-map{height:440px;background:#120B26;}
+#hhfare .cpin{position:absolute;left:50%;top:50%;z-index:1000;pointer-events:none;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;}
+#hhfare .cpin .hh-pin{transform:none;width:34px;height:34px;font-size:15px;transition:transform .18s ease-out;}
+#hhfare .cpin.b .hh-pin{background:#0aa8b5;}
+#hhfare .cpin .stick{width:4px;height:12px;background:#fff;transition:transform .18s ease-out;}
+#hhfare .cpin .shadow{width:14px;height:5px;border-radius:50%;background:rgba(0,0,0,.55);margin-top:-1px;transition:transform .18s ease-out,opacity .18s;}
+#hhfare .cpin.up .hh-pin,#hhfare .cpin.up .stick{transform:translateY(-12px);}
+#hhfare .cpin.up .shadow{transform:scale(1.6);opacity:.35;}
+#hhfare .bubble{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:1000;background:var(--paper);color:var(--paper-ink);font:700 14px var(--body);padding:8px 14px;box-shadow:3px 3px 0 var(--pink);white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
+#hhfare .locate{position:absolute;right:12px;bottom:30px;z-index:1000;appearance:none;cursor:pointer;width:46px;height:46px;background:var(--paper);color:var(--paper-ink);border:2px solid var(--paper-ink);box-shadow:3px 3px 0 var(--cyan);display:grid;place-items:center;}
+#hhfare .locate svg{width:24px;height:24px;}
+#hhfare .chips{bottom:30px;}
+#hhfare .confirm{appearance:none;cursor:pointer;width:100%;margin-top:14px;background:var(--pink);color:#fff;border:2px solid var(--pink-hi);padding:15px 18px;font:900 17px var(--title);letter-spacing:.02em;box-shadow:5px 5px 0 var(--cyan);}
+#hhfare .confirm:hover{transform:translate(-1px,-1px);box-shadow:6px 6px 0 var(--cyan);}
+#hhfare .confirm:disabled{opacity:.5;cursor:default;transform:none;}
+#hhfare .engine{margin-top:10px;font-size:13px;color:var(--muted);}
+#hhfare .gm-style{font-family:var(--body);}
+@media (max-width:620px){ #hhfare #hf-map{height:380px;} #hhfare .bubble{font-size:13px;} #hhfare .addr .v{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:15px;} #hhfare .addr .chg{padding:5px 8px;} #hhfare .swap{width:38px;} }
+@media (prefers-reduced-motion:reduce){ #hhfare .cpin *{transition:none !important;} }
+@media (max-width:620px){ #hhfare .bubble{left:52px;right:10px;transform:none;max-width:none;white-space:normal;} }
+#hhfare .addr{cursor:pointer;}
+#hhfare .addr:hover:not(.on){background:rgba(62,243,255,.05);}
+#hhfare .addr:focus-visible{outline:3px solid var(--lime);outline-offset:-3px;}
+/* keep the site builder's global styles away from the map */
+#hhfare #hf-map, #hhfare #hf-map *{box-sizing:content-box;}
+#hhfare #hf-map img{max-width:none !important;max-height:none !important;border:0 !important;box-shadow:none !important;}
+#hhfare #hf-map button{box-shadow:none;}
+</style>
+
+<div id="hhfare">
+<div class="wrap">
+<header class="hero">
+<h1>Bohol Fare Calculator</h1>
+<p>Know your fare before you ride. Set your pick-up and drop-off on the map, just like booking a ride, and see the route, the travel time, and the fare for every ride that can take you there.</p>
+<span class="src">Rates from the City of Tagbilaran fare boards at Tagbilaran City Seaport</span>
+</header>
+
+<section class="calc" aria-label="Fare calculator">
+<div class="panel">
+<div class="modes" role="group" aria-label="Choose a calculator">
+<button class="mode" type="button" data-mode="trip" aria-pressed="true">
+<svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="17" r="3"/><circle cx="29" cy="5" r="3"/><path d="M8 17h8a4 4 0 000-8h-2a4 4 0 010-8h12" stroke-dasharray="3 3"/></svg>
+Point to point</button>
+<button class="mode" type="button" data-mode="tour" aria-pressed="false">
+<svg viewBox="0 0 34 22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18l8-12 5 7 3-4 10 9z"/><circle cx="25" cy="5" r="3"/></svg>
+Van tours</button>
+</div>
+
+<!-- Point to point -->
+<div data-pane="trip">
+<div class="ride-top">
+<div class="addrs">
+<div class="addr" id="hf-a-from" role="button" tabindex="0" aria-label="Edit pick-up"><span class="pinb a" aria-hidden="true">A</span><div style="min-width:0"><span class="k">Pick-up</span><span class="v"></span></div><button class="chg" type="button" data-k="from">Change</button></div>
+<div class="addr" id="hf-a-to" role="button" tabindex="0" aria-label="Edit drop-off"><span class="pinb b" aria-hidden="true">B</span><div style="min-width:0"><span class="k">Drop-off</span><span class="v"></span></div><button class="chg" type="button" data-k="to">Change</button></div>
+</div>
+<button class="swap" type="button" id="hf-swap" aria-label="Swap pick-up and drop-off" title="Swap">⇅</button>
+</div>
+<div class="qwrap" id="hf-q-wrap">
+<label class="sr" for="hf-q">Search a place</label>
+<input type="search" id="hf-q" autocomplete="off" placeholder="Where are you? Search a place" role="combobox" aria-expanded="false" aria-controls="hf-s">
+<ul class="sugg" id="hf-s" role="listbox" hidden></ul>
+</div>
+<button class="addlink" type="button" id="hf-add-open" aria-expanded="false" aria-controls="hf-add">Can’t find your place? Add it</button>
+<form class="addp" id="hf-add" hidden novalidate>
+<p class="addp-t">Add a missing place</p>
+<p class="addp-s" id="hf-add-spot">Tap the map where the place is.</p>
+<label for="hf-add-name">Place name</label>
+<input id="hf-add-name" maxlength="80" autocomplete="off" placeholder="e.g. Nanay Celia’s Store" required>
+<label for="hf-add-note">Landmark or directions <span>(optional)</span></label>
+<input id="hf-add-note" maxlength="200" autocomplete="off" placeholder="e.g. across the chapel, blue gate">
+<input class="hp" id="hf-add-web" tabindex="-1" autocomplete="off" aria-hidden="true">
+<div class="addp-b"><button class="btn" type="submit" id="hf-add-send">Send and use this spot</button><button class="btn ghost" type="button" id="hf-add-x">Cancel</button></div>
+<p class="addp-m" id="hf-add-msg" role="status" aria-live="polite"></p>
+</form>
+<div class="mapbox">
+<div id="hf-map" aria-label="Map. Tap it, or move it under the pin, to place the pin."></div>
+<div class="cpin a" id="hf-cpin" aria-hidden="true"><div class="hh-pin a">A</div><div class="stick"></div><div class="shadow"></div></div>
+<div class="bubble" id="hf-bubble">Tap the map to set your pick-up</div>
+<div class="chips" id="hf-chips" aria-live="polite" hidden><span class="chip" id="hf-chip-km"></span><span class="chip" id="hf-chip-min"></span><span class="rpref" id="hf-rpref" role="group" aria-label="Route choice" hidden><button type="button" data-r="short" aria-pressed="true">Shortest</button><button type="button" data-r="fast" aria-pressed="false">Fastest</button></span></div>
+<button class="locate" type="button" id="hf-locate" aria-label="Use my location" title="Use my location">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+</div>
+<button class="confirm" type="button" id="hf-confirm">Confirm pick-up</button>
+<p class="engine" id="hf-engine" hidden></p>
+
+<div data-rides hidden>
+<div class="field">
+<span class="lbl" id="hf-pax-l">Passengers</span>
+<div class="stepper" data-stepper="pax" aria-labelledby="hf-pax-l"></div>
+</div>
+<div class="field">
+<span class="lbl" id="hf-opts-l">Choose your ride</span>
+<div class="opts" id="hf-opts" role="radiogroup" aria-labelledby="hf-opts-l"></div>
+</div>
+<label class="check" id="hf-hotel-wrap" hidden><input type="checkbox" id="hf-hotel">
+<span>The Tagbilaran stop is a hotel (uses the city hotel rate)</span></label>
+<div data-trike-only hidden>
+<label class="check" id="hf-solo-wrap"><input type="checkbox" id="hf-solo">
+<span>Leave right away without waiting for other riders (pay for the 3-passenger minimum)</span></label>
+<div class="field">
+<span class="lbl">Luggage and cargo</span>
+<div class="bags" id="hf-bags"></div>
+<button class="add" type="button" id="hf-add-bag">+ Add a bag or box</button>
+<p class="hint">Under 10 kg rides free. 10–25 kg is ₱10, 26–50 kg is ₱20.</p>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Van tours -->
+<div data-pane="tour" hidden>
+<div class="field">
+<label class="lbl" for="hf-tour">Tour</label>
+<select id="hf-tour"></select>
+</div>
+<div class="field">
+<span class="lbl" id="hf-tour-pax-l">Passengers</span>
+<div class="stepper" data-stepper="tourPax" aria-labelledby="hf-tour-pax-l"></div>
+<p class="hint" id="hf-tour-hint">One van seats up to 14 passengers, counted without luggage.</p>
+</div>
+</div>
+
+<div class="note" id="hf-note" hidden></div>
+</div>
+
+<div class="ticket-col">
+<button class="tbar" type="button" id="hf-tbar" hidden><span>Total fare<br><b id="hf-tbar-v"></b></span><span class="go">See ticket ↓</span></button>
+<article class="ticket" id="hf-ticket" aria-live="polite">
+<div class="t-head">
+<div>
+<div class="t-brand">HAPPY HOBBY BHL · FARE CHECK</div>
+<div class="t-route" id="hf-route"></div>
+</div>
+<div class="stamp" id="hf-stamp"></div>
+</div>
+<div class="t-lines" id="hf-lines"></div>
+<div class="t-total">
+<div class="k">Total fare</div>
+<div class="v" id="hf-total"></div>
+<div class="pp" id="hf-pp"></div>
+</div>
+<p class="t-foot" id="hf-src"></p>
+<div class="t-actions">
+<button class="btn" type="button" id="hf-copy">Copy fare</button>
+<button class="btn ghost" type="button" id="hf-reset">Start over</button>
+</div>
+</article>
+</div>
+</section>
+
+<section class="boards" aria-labelledby="hf-boards-h">
+<div class="boards-head">
+<div>
+<h2 id="hf-boards-h">Every posted rate</h2>
+<p>The full fare boards from the seaport, so you can check any route at a glance.</p>
+</div>
+<label class="sr" for="hf-filter">Search rates</label>
+<input type="search" id="hf-filter" placeholder="Search a town, e.g. Loboc">
+</div>
+<div class="grid" id="hf-boards"></div>
+<p class="empty" id="hf-empty">No rate matches that search. Try the town name only, like "Dao" or "Jagna".</p>
+<div class="how">
+<h3>How we compute fares from your pins</h3>
+<p id="hf-how"></p>
+<p id="hf-how-moto"></p>
+<p>Trips that start or end in Tagbilaran always use the exact posted rate. Tricycle trips that don't start at the pier use the same pattern as the pier fares: <span id="hf-how-trike"></span> Maps come from OpenStreetMap, places from OpenStreetMap search, and road routes from OSRM, checked against Google Maps distances. Travel times are typical, not live traffic. Travel times are estimates and don't include waiting. If the route service can't be reached, we use an estimate and say so on the ticket.</p>
+</div>
+</section>
+
+<footer class="foot">
+<p>A free tool from Happy Hobby BHL for every Boholano and visitor. Rates are copied from the official City of Tagbilaran fare boards and can change. If a driver quotes a different fare, show this page or ask the dispatch desk at the seaport.<span id="hf-checked"></span></p>
+<span class="slogan">Collect. Create. Compete.</span>
+</footer>
+</div>
+</div>
+
+<script>
+(function(){
+var CHECKED = ''; /* e.g. 'November 2026' — shows "Rates last checked …" in the footer */
+var RATES = {
+trike: { src:'Ordinance No. C-420 (pier fares) · Ordinance No. C-247, Sec. 74(b) (luggage)', min:3, max:4,
+/* [barangay, fare per person, approx. latitude, approx. longitude] */
+dest:[['Cogon',25,9.6560,123.8600],['Poblacion 1',25,9.6482,123.8545],['Poblacion 2',20,9.6505,123.8565],['Poblacion 3',25,9.6458,123.8580],
+['Mansasa',30,9.6445,123.8660],['Dampas',30,9.6585,123.8700],['Bool',40,9.6385,123.8800],['Dao',40,9.6650,123.8725],
+['Tiptip',50,9.6780,123.8790],['Cabawan',50,9.6700,123.8900],['San Isidro',50,9.6560,123.8860],['Booy',25,9.6625,123.8530],
+['Taloto',30,9.6410,123.8700],['Ubujan',40,9.6700,123.8580],['Manga',50,9.6760,123.8650]],
+luggage:[[10,25,10],[26,50,20]] },
+car: { src:'City of Tagbilaran · Tourist sedan/car fare rate', city:[300,400], hotel:[300,300], panglao:[800,1000] },
+van: { src:'City of Tagbilaran · Van/tourist van fare rate', cap:14, city:[500,600], hotel:[500,500], panglao:[1500,1500] },
+/* Motorcycle taxi: Bohol has no posted rate, so this uses the DOTr motorcycle taxi fare guide for Metro Cebu as a reference */
+moto: { src:'Reference: DOTr motorcycle taxi fare guide for Metro Cebu (no posted rate in Bohol)',
+firstKm:1, firstFare:20, tiers:[[8,16],[9999,20]] }, /* ₱20 first km, ₱16/km up to 8 km, ₱20/km after */
+tour: { src:'City of Tagbilaran · Van/tourist van tour rate', cap:14,
+list:[['Countryside Tour',5000],['Mirror of the World',3000],['Panglao Tour',3000],
+['Sea Tour','sea'],['Anywhere in Bohol',4000,'fuel']],
+sea:[[1,3,2500],[4,6,2800],[7,8,3500],[9,10,4500]] },
+/* [town, km from Tagbilaran, posted fare, latitude, longitude] */
+town: { src:'City of Tagbilaran · Location rates',
+list:[['Albur',12,1300,9.6081,123.9581],['Alicia',103,4500,9.8949,124.4422],['Anda',99,4200,9.7460,124.5767],
+['Antequera',19,1500,9.7809,123.8988],['Baclayon',8,1200,9.6264,123.8942],['Balilihan',22,1800,9.7561,123.9730],
+['Batuan',51,2700,9.7808,124.1484],['Bien Unido',108,4500,10.1373,124.3776],['Bilar',41,2400,9.7082,124.1072],
+['Buenavista',83,3700,10.0833,124.1161],['Calape',41,2300,9.8922,123.8748],['Candijay',92,4000,9.8182,124.4977],
+['Carmen',59,3000,9.8223,124.1964],['Catigbian',34,2300,9.8501,123.9994],['Clarin',61,3000,9.9616,124.0252],
+['Corella',10,1300,9.6875,123.9218],['Cortes',10,1200,9.7220,123.8800],['Dagohoy',73,3500,9.9002,124.2832],
+['Danao',92,4000,9.9450,124.2233],['Dauis',5,600,9.6253,123.8658],['Dimiao',37,2700,9.6064,124.1633],
+['Duero',73,3500,9.7090,124.4055],['Garcia Hernandez',53,2700,9.6144,124.2946],['Getafe (Jetafe)',92,3500,10.1472,124.1539],
+['Guindulman',83,3800,9.7629,124.4878],['Inabanga',71,3500,10.0307,124.0671],['Jagna',63,3000,9.6531,124.3697],
+['Lila',28,1800,9.5918,124.0958],['Loay',18,1500,9.6006,124.0142],['Loboc',24,1600,9.6383,124.0348],
+['Loon',27,2000,9.7998,123.7929],['Mabini',104,4300,9.8649,124.5215],['Maribojoc',14,1400,9.7417,123.8446],
+['Panglao',18,1500,9.5781,123.7458],['Pilar',76,3600,9.8290,124.3273],['Sagbayan',76,3500,9.9144,124.0919],
+['San Isidro',32,2000,9.9167,123.8833],['San Miguel',86,3500,9.9869,124.3411],['Sevilla',36,2200,9.7038,124.0483],
+['Sierra Bullones',71,3300,9.8081,124.2921],['Sikatuna',17,1500,9.6883,123.9751],['Talibon',109,4700,10.1492,124.3250],
+['Trinidad',97,4200,10.0795,124.3432],['Tubigon',54,2700,9.9500,123.9600],['Ubay',124,5000,10.0560,124.4729],
+['Valencia',42,2200,9.6097,124.2080]] }
+};
+var SEAPORT = [9.6476,123.8517]; /* Tagbilaran City Seaport */
+var TAGBILARAN = [9.6556,123.8522]; /* city center */
+var PORT_RADIUS_KM = 0.45; /* a pin this close to the seaport counts as "at the seaport" */
+var BASE_KM = 5; /* distance covered by the hired-vehicle base fare */
+var ROUND_TO = 50; /* computed hired-vehicle fares round to the nearest ₱50 */
+var CAR_SEATS = 4; /* a tourist sedan/car takes up to 4 passengers, so bigger groups need more cars */
+var TRIKE_MAX_KM = 12; /* tricycle fares are offered for trips touching Tagbilaran up to this many km */
+var SPEED = { car:1, van:1.1, trike:1.45, moto:0.95 }; /* travel-time factor vs. a car */
+
+var root = document.getElementById('hhfare'); if(!root) return;
+var $ = function(s){return root.querySelector(s);};
+var peso = function(n){return '₱' + Number(n).toLocaleString('en-PH',{maximumFractionDigits:2});};
+var range = function(a,b){return a===b ? peso(a) : peso(a)+' – '+peso(b);};
+var km1 = function(n){return (Math.round(n*10)/10).toLocaleString('en-PH',{minimumFractionDigits:1,maximumFractionDigits:1})+' km';};
+var mins = function(m){ m=Math.max(1,Math.round(m)); return m<60 ? m+' min' : Math.floor(m/60)+' hr'+(m%60?' '+(m%60)+' min':''); };
+var esc = function(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); };
+function hav(a,b){
+var R=6371, r=Math.PI/180, dp=(b[0]-a[0])*r, dl=(b[1]-a[1])*r;
+var h=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dl/2)*Math.sin(dl/2);
+return 2*R*Math.asin(Math.sqrt(h));
+}
+
+/* ---- fare formulas ---- */
+var FORMULA = (function(){
+var L = RATES.town.list, n = L.length, sx=0, sy=0, sxx=0, sxy=0;
+L.forEach(function(t){ sx+=t[1]; sy+=t[2]; sxx+=t[1]*t[1]; sxy+=t[1]*t[2]; });
+var perKm = Math.round((n*sxy - sx*sy) / (n*sxx - sx*sx)), a = (sy - perKm*sx)/n;
+return { perKm: perKm, base: Math.round((a + perKm*BASE_KM)/ROUND_TO)*ROUND_TO };
+})();
+function hireFare(km){
+var extra = Math.max(0, km - BASE_KM), raw = FORMULA.base + extra*FORMULA.perKm;
+return { extra: extra, fare: Math.max(FORMULA.base, Math.round(raw/ROUND_TO)*ROUND_TO) };
+}
+/* tricycle fare pattern, worked out from the pier fares and how far each barangay is from the seaport */
+var TRIKE = (function(){
+var pts = RATES.trike.dest.map(function(d){ return [hav(SEAPORT,[d[2],d[3]])*1.3, d[1]]; }), n=pts.length, sx=0, sy=0, sxx=0, sxy=0;
+pts.forEach(function(p){ sx+=p[0]; sy+=p[1]; sxx+=p[0]*p[0]; sxy+=p[0]*p[1]; });
+var perKm = (n*sxy - sx*sy)/(n*sxx - sx*sx), a = (sy - perKm*sx)/n;
+var min = Math.min.apply(null, RATES.trike.dest.map(function(d){return d[1];}));
+return { perKm: Math.round(perKm), base: Math.max(min, Math.round((a+perKm)/5)*5), min: min };
+})();
+function trikeFare(km){
+var extra = Math.max(0, km-1), raw = TRIKE.base + extra*TRIKE.perKm;
+return { extra: extra, fare: Math.max(TRIKE.min, Math.round(raw/5)*5) };
+}
+function motoFare(km){
+var M = RATES.moto, parts = [['First '+M.firstKm+' km', M.firstFare]], total = M.firstFare, from = M.firstKm;
+M.tiers.forEach(function(t){
+if(km<=from) return;
+var upto = Math.min(km, t[0]), d = upto - from;
+if(d>0){ parts.push([(t[0]>=9999?'Beyond '+from+' km':from+'–'+t[0]+' km')+': '+km1(d)+' × '+peso(t[1]), Math.round(d*t[1])]); total += d*t[1]; }
+from = t[0];
+});
+return { parts: parts, fare: Math.round(total) };
+}
+
+/* ---- places for search ---- */
+var LOCAL = [{name:'Tagbilaran City Seaport', sub:'Pier · Tagbilaran City', lat:SEAPORT[0], lng:SEAPORT[1], zone:{muni:'Tagbilaran', brgy:null, port:true, bohol:true}}];
+RATES.trike.dest.forEach(function(d){ LOCAL.push({name:d[0], sub:'Barangay · Tagbilaran City', lat:d[2], lng:d[3], zone:{muni:'Tagbilaran', brgy:d[0], port:false, bohol:true}}); });
+RATES.town.list.forEach(function(t){ LOCAL.push({name:t[0], sub:'Town center · Bohol', lat:t[3], lng:t[4], zone:{muni:t[0], brgy:null, port:false, bohol:true}}); });
+LOCAL[0].alias = 'pier port seaport wharf terminal';
+LOCAL.forEach(function(p){ if(p.name==='Albur') p.alias='alburquerque'; });
+/* well-known spots riders search for: [name, type, latitude, longitude, town, other names] (coordinates from OpenStreetMap) */
+[['Tagbilaran City','City center',TAGBILARAN[0],TAGBILARAN[1],'Tagbilaran','downtown'],
+['Alona Beach','Beach · Tawala, Panglao',9.5484,123.7734,'Panglao','alona'],
+['Dumaluan Beach','Beach · Panglao',9.5594,123.8077,'Panglao',''],
+['Bohol-Panglao International Airport','Airport · Panglao',9.5777,123.7733,'Panglao','airport bpia new bohol airport tagbilaran airport'],
+['Old Tagbilaran Airport','Former airport · Tagbilaran City',9.6580,123.8537,'Tagbilaran','airport'],
+['Island City Mall','Mall · Tagbilaran City',9.6556,123.8697,'Tagbilaran','icm'],
+['BQ Mall','Mall · Tagbilaran City',9.6419,123.8550,'Tagbilaran','bohol quality mall'],
+['Alturas Mall','Mall · Tagbilaran City',9.6434,123.8561,'Tagbilaran',''],
+['Blood Compact Shrine','Landmark · Bool, Tagbilaran City',9.6275,123.8792,'Tagbilaran','sandugo'],
+['Chocolate Hills Complex','Viewpoint · Carmen',9.7988,124.1673,'Carmen','chocolate hills'],
+['Philippine Tarsier Sanctuary','Wildlife · Corella',9.6915,123.9526,'Corella','tarsier'],
+['Baclayon Church','Church · Baclayon',9.6224,123.9122,'Baclayon',''],
+['Hinagdanan Cave','Cave · Bingag, Dauis',9.6255,123.8009,'Dauis','']
+].forEach(function(s){
+var z = nearestZone(s[2],s[3]); z.muni = s[4]; z.guessed = false; z.bohol = true; z.port = false; if(s[4]!=='Tagbilaran') z.brgy = null;
+LOCAL.push({name:s[0], sub:s[1], lat:s[2], lng:s[3], alias:s[5], label:s[0]===s[4]+' City'?s[0]:s[0]+', '+s[4], zone:z});
+});
+/* instant matches from the names above: whole name first, then word starts, then any part of the name */
+function localMatch(q){
+var clean = function(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9ñ]+/g,' ').trim(); };
+var qs = clean(q), ws = qs.split(' '); if(!qs) return [];
+return LOCAL.map(function(p){
+var nm = clean(p.name), words = (nm+' '+clean(p.alias)).split(' ');
+var s = nm.indexOf(qs)===0 ? 0 : (' '+nm).indexOf(' '+qs)>-1 ? 1 :
+ws.every(function(w){ return words.some(function(x){ return x.indexOf(w)===0; }); }) ? 2 :
+nm.replace(/ /g,'').indexOf(qs.replace(/ /g,''))>-1 ? 3 : -1;
+return {p:p, s:s};
+}).filter(function(x){ return x.s>-1; }).sort(function(a,b){ return a.s-b.s; }).map(function(x){ return x.p; });
+}
+/* place search request: its own timeout, and the caller can cancel it when the rider keeps typing */
+function searchJSON(url, ms, sig){
+var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ if(ctl) ctl.abort(); }, ms);
+if(sig && ctl){ if(sig.aborted) ctl.abort(); else sig.addEventListener('abort', function(){ ctl.abort(); }); }
+return fetch(url, {headers:{'Accept':'application/json'}, signal: ctl ? ctl.signal : undefined})
+.then(function(r){ clearTimeout(t); if(!r.ok) throw new Error(r.status); return r.json(); }, function(e){ clearTimeout(t); throw e; });
+}
+
+/* ---- matching names from the map service to our rate lists ---- */
+var norm = function(s){ return String(s||'').toLowerCase().replace(/city of|municipality of|\bcity\b/g,'').replace(/poblacion\s+iii\b/,'poblacion 3').replace(/poblacion\s+ii\b/,'poblacion 2').replace(/poblacion\s+i\b/,'poblacion 1').replace(/[^a-z0-9]/g,''); };
+var MUNI = {tagbilaran:'Tagbilaran', alburquerque:'Albur', getafe:'Getafe (Jetafe)', jetafe:'Getafe (Jetafe)'};
+RATES.town.list.forEach(function(t){ MUNI[norm(t[0])] = t[0]; });
+var BRGY = {}; RATES.trike.dest.forEach(function(d){ BRGY[norm(d[0])] = d[0]; });
+function townByName(n){ for(var i=0;i<RATES.town.list.length;i++) if(RATES.town.list[i][0]===n) return RATES.town.list[i]; return null; }
+
+function nearestZone(lat,lng){
+var p=[lat,lng], z={muni:null, brgy:null, port: hav(p,SEAPORT)<=PORT_RADIUS_KM, bohol: lat>9.4&&lat<10.3&&lng>123.6&&lng<124.7, guessed:true};
+var best='Tagbilaran', bd=hav(p,TAGBILARAN)*1.15;
+RATES.trike.dest.forEach(function(d){ bd=Math.min(bd, hav(p,[d[2],d[3]])); }); /* Tagbilaran's own barangays count too, so Bool, Taloto, Cabawan etc. stay in the city */
+RATES.town.list.forEach(function(t){ var d=hav(p,[t[3],t[4]]); if(d<bd){bd=d;best=t[0];} });
+z.muni = best;
+if(best==='Tagbilaran'){ var bb=null, b2=1e9; RATES.trike.dest.forEach(function(d){ var x=hav(p,[d[2],d[3]]); if(x<b2){b2=x;bb=d[0];} }); z.brgy=bb; }
+return z;
+}
+
+
+/* ---- network helpers ---- */
+function getJSON(url, ms, opts){
+var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function(){ if(ctl) ctl.abort(); }, ms||7000);
+opts = opts || {}; if(ctl) opts.signal = ctl.signal; opts.headers = opts.headers || {'Accept':'application/json'};
+return fetch(url, opts).then(function(r){ clearTimeout(t); if(!r.ok) throw new Error(r.status); return r.json(); }, function(e){ clearTimeout(t); throw e; });
+}
+function decodePolyline(str){
+var i=0, lat=0, lng=0, out=[];
+while(i<str.length){
+var b, sh=0, res=0; do{ b=str.charCodeAt(i++)-63; res|=(b&31)<<sh; sh+=5; }while(b>=32); lat += (res&1)?~(res>>1):(res>>1);
+sh=0; res=0; do{ b=str.charCodeAt(i++)-63; res|=(b&31)<<sh; sh+=5; }while(b>=32); lng += (res&1)?~(res>>1):(res>>1);
+out.push([lat/1e5, lng/1e5]);
+}
+return out;
+}
+var BOHOL_BOUNDS = {south:9.45, west:123.55, north:10.3, east:124.7};
+
+/* ---- turn place names from a map service into our rate zones ---- */
+function zoneFromNames(lat, lng, names, bohol){
+var z = nearestZone(lat,lng); z.guessed = false; z.bohol = bohol;
+var muni = null, brgy = null;
+names.forEach(function(n){ var k=norm(n); if(!muni && MUNI[k] && !BRGY[k]) muni = MUNI[k]; if(!brgy && BRGY[k]) brgy = BRGY[k]; });
+if(!muni) names.forEach(function(n){ var k=norm(n); if(!muni && MUNI[k]) muni = MUNI[k]; }); /* "San Isidro" is both a town and a Tagbilaran barangay */
+if(muni) z.muni = muni;
+if(z.muni==='Tagbilaran'){ if(brgy) z.brgy = brgy;
+if(!z.brgy){ var b2=1e9; RATES.trike.dest.forEach(function(d){ var x=hav([lat,lng],[d[2],d[3]]); if(x<b2){ b2=x; z.brgy=d[0]; } }); } }
+else z.brgy = null;
+return z;
+}
+
+/* ================= Map engine: Leaflet + OpenStreetMap (free, no API key) ================= */
+var O = {
+map:null, markers:{}, lines:[],
+load: function(){
+return new Promise(function(res, rej){
+if(window.L && L.map) return res();
+if(!document.getElementById('hh-leaflet-css')){ var l=document.createElement('link'); l.id='hh-leaflet-css'; l.rel='stylesheet'; l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css'; document.head.appendChild(l); }
+var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s);
+});
+},
+init: function(el, center){
+O.map = L.map(el, {zoomControl:true, attributionControl:true, maxZoom:19, doubleClickZoom:false}).setView(center, 15);
+O.tiles(0);
+O.map.on('click', function(e){ onMapTap(e.latlng.lat, e.latlng.lng); });
+if(window.ResizeObserver) new ResizeObserver(function(){ if(O.map) O.map.invalidateSize(); }).observe(el);
+O.map.on('movestart', function(e){ if(!O.silent) onMoveStart(); });
+O.map.on('moveend', function(){ O.silent=false; var c=O.map.getCenter(); onMoveEnd(c.lat, c.lng); });
+},
+/* keyless basemaps, tried in order; if one keeps failing (tileerror) the next one takes over */
+TILES: [
+{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', o:{maxZoom:19, maxNativeZoom:19, className:'hh-dim',
+attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}},
+{url:'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', o:{maxZoom:19, maxNativeZoom:16,
+attribution:'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, HERE, Garmin, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'},
+labels:'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'}
+],
+tiles: function(i){
+(O.tileLayers||[]).forEach(function(l){ O.map.removeLayer(l); });
+var t = O.TILES[i]; if(!t) return;
+var base = L.tileLayer(t.url, t.o), bad = 0, good = 0;
+base.on('tileload', function(){ good++; });
+base.on('tileerror', function(){ if(++bad >= 4 && bad > good && O.tileIdx===i) O.tiles(i+1); });
+O.tileIdx = i; O.tileLayers = [base.addTo(O.map)];
+if(t.labels){
+if(!O.map.getPane('hhlabels')){ var p = O.map.createPane('hhlabels'); p.style.zIndex = 350; p.style.pointerEvents = 'none'; }
+O.tileLayers.push(L.tileLayer(t.labels, {maxZoom:19, maxNativeZoom:16, pane:'hhlabels'}).addTo(O.map));
+}
+},
+center: function(){ var c=O.map.getCenter(); return [c.lat,c.lng]; },
+pan: function(lat,lng,zoom){ O.silent=true; O.map.setView([lat,lng], zoom||O.map.getZoom()); },
+marker: function(k, pin, drag){
+var m = O.markers[k];
+if(!pin){ if(m){ O.map.removeLayer(m); O.markers[k]=null; } return; }
+if(!m){
+m = O.markers[k] = L.marker([pin.lat,pin.lng], {draggable:true, autoPan:true, zIndexOffset:k==='from'?200:100, title:(k==='from'?'Pick-up':'Drop-off')+' · drag to adjust',
+icon:L.icon({iconUrl:pinIcon(k).url, iconSize:[34,46], iconAnchor:[17,44]})}).addTo(O.map);
+m.on('dragend', function(){ var p=m.getLatLng(); onPinDragged(k, p.lat, p.lng); });
+m.on('click', function(){ if(m.options.hhDrag) startStage(k); });
+}
+m.setLatLng([pin.lat,pin.lng]); m.options.hhDrag = !!drag;
+if(m.dragging){ if(drag) m.dragging.enable(); else m.dragging.disable(); }
+},
+route: function(path, real){
+O.lines.forEach(function(l){ O.map.removeLayer(l); }); O.lines=[];
+if(!path) return;
+O.lines.push(L.polyline(path, {color:'#3EF3FF', weight:9, opacity:real?.35:.12, dashArray:real?null:'6 8'}).addTo(O.map));
+O.lines.push(L.polyline(path, {color:'#FF4FA3', weight:4, opacity:.95, dashArray:real?null:'6 8'}).addTo(O.map));
+},
+fit: function(points){ O.silent=true; O.map.fitBounds(points, {padding:[60,60], maxZoom:16}); },
+reverse: function(lat,lng){
+return getJSON('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat='+lat+'&lon='+lng).then(function(j){
+var a=(j&&j.address)||{}, names=[], bohol=JSON.stringify(a).indexOf('Bohol')>-1;
+['city','town','municipality','county','quarter','suburb','village','neighbourhood','hamlet'].forEach(function(k){ if(a[k]) names.push(a[k]); });
+var z = zoneFromNames(lat,lng,names,bohol);
+/* short label: the spot's own name (or street / barangay), then the town, e.g. "Alona Beach, Panglao" */
+var place = a.village||a.suburb||a.quarter||a.neighbourhood||a.hamlet, town = z.muni==='Getafe (Jetafe)' ? 'Getafe' : z.muni;
+var first = j.name || a.amenity || a.tourism || a.shop || a.road || place;
+if(first===a.road && a.neighbourhood) first = a.neighbourhood; /* "Alona Beach" reads better than the street name */
+if(first && first.length>40) first = first.slice(0,38).trim()+'…';
+var bits=[first, first===place ? null : (town==='Tagbilaran' && place ? place : null), town==='Tagbilaran' ? 'Tagbilaran' : town]
+.filter(function(x,i,arr){ return x && arr.indexOf(x)===i; });
+return {label:bits.slice(0,2).join(', ')||'Dropped pin', zone:z};
+});
+},
+/* Nominatim first; Photon (also free, no key) when Nominatim is slow, fails or finds nothing. Both kept inside Bohol. */
+search: function(q, sig){
+var enc = encodeURIComponent(q), seen = {};
+var keep = function(list){ return list.filter(function(x){ var k=(x.name+'|'+x.sub).toLowerCase(); if(!x.name || seen[k]) return false; seen[k]=1; return true; }); };
+var item = function(name, sub, town, lat, lng){
+return {name:name, sub:sub, label: town && name.indexOf(town)<0 ? name+', '+town : name, get:function(){ return Promise.resolve({lat:lat, lng:lng, name:name}); }};
+};
+var nom = function(){
+return searchJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&addressdetails=1&countrycodes=ph&bounded=1&viewbox=123.55,10.3,124.7,9.45&accept-language=en&q='+enc, 9000, sig)
+.then(function(arr){ return keep((arr||[]).map(function(r){ var a=r.address||{}, parts=(r.display_name||'').split(', ');
+var town = a.town||a.city||a.municipality||a.county||'', place = a.village||a.suburb||a.quarter||a.neighbourhood||a.hamlet||'';
+var name = r.name || parts[0], sub = [place, town].filter(function(x,i,arr){ return x && x!==name && arr.indexOf(x)===i; }).join(', ') || parts.slice(1,3).join(', ');
+return item(name, sub, town.replace(/^City of /,''), +r.lat, +r.lon); })); });
+};
+var pho = function(){
+return searchJSON('https://photon.komoot.io/api/?limit=6&lang=en&lat=9.65&lon=123.85&bbox=123.55,9.45,124.7,10.3&q='+enc, 7000, sig)
+.then(function(j){ return keep(((j&&j.features)||[]).filter(function(f){ return f.properties && f.properties.name && (!f.properties.state || f.properties.state==='Bohol'); }).map(function(f){
+var p=f.properties, town=p.city||p.county||'', place=p.district||p.locality||'';
+var sub=[place, town].filter(function(x,i,arr){ return x && x!==p.name && arr.indexOf(x)===i; }).join(', ') || 'Bohol';
+return item(p.name, sub, town, f.geometry.coordinates[1], f.geometry.coordinates[0]); })); });
+};
+return new Promise(function(res, rej){
+var got=0, bad=0, photon=false, done=false, t;
+var fire = function(){ if(photon || done) return; photon=true; pho().then(settle, function(){ settle(null); }); };
+var settle = function(rs){
+if(done) return;
+if(rs && rs.length){ done=true; clearTimeout(t); return res(rs.slice(0,6)); }
+if(rs) got++; else bad++;
+if(!photon) fire();
+else if(got+bad===2){ done=true; if(got) res([]); else rej(new Error('offline')); }
+};
+nom().then(settle, function(){ settle(null); });
+t = setTimeout(fire, 2500); /* Nominatim often takes 3–9 s for a new search; don't make the rider wait */
+});
+},
+directions: function(A,B){
+/* Ask for up to 3 alternative roads; the rider's Shortest/Fastest switch picks one (pickRoute).
+Calibrated against Google Maps (10 Bohol routes, Dec 2026): OSRM distances match Google within ~0.5% overall;
+OSRM drive times run ~12% under Google's, so times are scaled by TIME_FACTOR. */
+return getJSON('https://router.project-osrm.org/route/v1/driving/'+A.lng+','+A.lat+';'+B.lng+','+B.lat+'?overview=full&geometries=geojson&alternatives=3', 8000)
+.then(function(j){ var rs=(j&&j.routes||[]).filter(function(r){ return r && r.distance; }); if(!rs.length) throw new Error('no route');
+return {alts: rs.map(function(r){ return {km:r.distance/1000, min:r.duration/60*TIME_FACTOR, geo:r.geometry.coordinates.map(function(c){return [c[1],c[0]];})}; })}; });
+}
+};
+
+var E = null; /* the map engine in use (O) */
+var TIME_FACTOR = 1.12; /* OSRM drive times vs Google Maps, measured Dec 2026 */
+var ENGINE_NOTE = '';
+function pinIcon(k){
+var c = k==='from' ? '#E2317F' : '#0AA8B5', t = k==='from' ? 'A' : 'B';
+var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="34" height="46" viewBox="0 0 34 46"><rect x="5" y="5" width="28" height="28" fill="#1E1630"/><rect x="2" y="2" width="28" height="28" fill="'+c+'" stroke="#fff" stroke-width="2"/><rect x="14" y="30" width="4" height="12" fill="#fff"/><text x="16" y="22" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="#fff">'+t+'</text></svg>';
+var url = 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
+return {url:url};
+}
+var MAP_STYLE = [
+{elementType:'geometry', stylers:[{color:'#1a1235'}]},
+{elementType:'labels.text.fill', stylers:[{color:'#b9acda'}]},
+{elementType:'labels.text.stroke', stylers:[{color:'#120b26'}]},
+{featureType:'administrative', elementType:'geometry.stroke', stylers:[{color:'#3a2a66'}]},
+{featureType:'poi', elementType:'geometry', stylers:[{color:'#221848'}]},
+{featureType:'poi.park', elementType:'geometry', stylers:[{color:'#1d2a3a'}]},
+{featureType:'road', elementType:'geometry', stylers:[{color:'#3a2a66'}]},
+{featureType:'road', elementType:'labels.text.fill', stylers:[{color:'#d8ccf5'}]},
+{featureType:'road.highway', elementType:'geometry', stylers:[{color:'#5b2a86'}]},
+{featureType:'road.arterial', elementType:'geometry', stylers:[{color:'#46306f'}]},
+{featureType:'transit', elementType:'geometry', stylers:[{color:'#2a1e52'}]},
+{featureType:'water', elementType:'geometry', stylers:[{color:'#0b2a3d'}]},
+{featureType:'water', elementType:'labels.text.fill', stylers:[{color:'#3ef3ff'}]}
+];
+
+/* ---- routes (OSRM road route, then an estimate) ---- */
+var ROUTES = {};
+/* the rider's route choice: 'short' = shortest road (usually the lowest fare), 'fast' = quickest road */
+var ROUTE_PREF = 'short';
+function pickRoute(R){
+if(!R || !R.alts || !R.alts.length) return;
+var best = R.alts.slice().sort(ROUTE_PREF==='fast' ? function(a,b){ return a.min-b.min; } : function(a,b){ return a.km-b.km; })[0];
+R.km = best.km; R.min = best.min; R.geo = best.geo;
+}
+function routeFor(A,B){
+var key = [A.lat,A.lng,B.lat,B.lng].map(function(x){return x.toFixed(5);}).join(',');
+if(ROUTES[key]) return ROUTES[key];
+var straight = hav([A.lat,A.lng],[B.lat,B.lng]);
+var R = ROUTES[key] = {km:straight*1.35, min:straight*1.35/32*60, geo:[[A.lat,A.lng],[B.lat,B.lng]], how:'loading'};
+var done = function(r){ R.alts = r.alts; R.how='road'; pickRoute(R); };
+O.directions(A,B).then(done)
+.catch(function(){ R.how='est'; })
+.then(function(){ calc(true); });
+return R;
+}
+
+/* ---- ride options from the two pins ---- */
+function rideOptions(A, B, R, pax){
+var o = [], za = A.zone, zb = B.zone;
+var portEnd = za.port ? B : (zb.port ? A : null); /* the other end when one end is the seaport */
+var back = zb.port && !za.port ? 'The board lists this trip from the seaport. The same rate applies going back to it.' : '';
+var tagA = za.muni==='Tagbilaran', tagB = zb.muni==='Tagbilaran';
+
+/* motorcycle taxi: any trip */
+var mf = motoFare(R.km);
+o.push({id:'moto', name:'Motorcycle taxi', sub:'1 passenger per motorcycle · about '+mins(R.min*SPEED.moto), kind:'moto', per:mf.fare, mf:mf, speed:SPEED.moto, src:RATES.moto.src});
+
+var trikeDone = false;
+if(portEnd && portEnd.zone.muni==='Tagbilaran' && !portEnd.zone.port){
+var bd = portEnd.zone.brgy && RATES.trike.dest.filter(function(d){return d[0]===portEnd.zone.brgy;})[0];
+if(bd) trikeDone = true;
+if(bd) o.push({id:'trike', name:'Tricycle', sub:peso(bd[1])+' per person to '+bd[0]+' · about '+mins(R.min*SPEED.trike), kind:'trike', rate:bd[1], brgy:bd[0], speed:SPEED.trike, note:back, src:RATES.trike.src});
+var h = S.hotel;
+o.push({id:'car', name:'Tourist car', sub:'Whole car, up to '+CAR_SEATS+' · about '+mins(R.min*SPEED.car), kind:'flat', cap:CAR_SEATS, unit:'car', lo:h?RATES.car.hotel[0]:RATES.car.city[0], hi:h?RATES.car.hotel[1]:RATES.car.city[1], label:h?'City hotel rate':'Within Tagbilaran rate', speed:SPEED.car, note:back, src:RATES.car.src, hotelable:true});
+o.push({id:'van', name:'Tourist van', sub:'Whole van, up to 14 · about '+mins(R.min*SPEED.van), kind:'flat', cap:RATES.van.cap, unit:'van', lo:h?RATES.van.hotel[0]:RATES.van.city[0], hi:h?RATES.van.hotel[1]:RATES.van.city[1], label:h?'City hotel rate':'Within Tagbilaran rate', speed:SPEED.van, note:back, src:RATES.van.src, hotelable:true});
+}
+/* tricycle for any other short trip that touches Tagbilaran: computed from the pier fares */
+if(!trikeDone && (tagA || tagB) && R.km <= TRIKE_MAX_KM){
+var tf = trikeFare(R.km);
+o.push({id:'trike', name:'Tricycle', sub:peso(tf.fare)+' per person, computed by distance · about '+mins(R.min*SPEED.trike), kind:'trike', rate:tf.fare, tf:tf, speed:SPEED.trike,
+src:'Computed from the City of Tagbilaran pier fares (Ordinance No. C-420)'});
+}
+if(portEnd && portEnd.zone.muni==='Panglao'){
+o.push({id:'car', name:'Tourist car', sub:'Whole car, up to '+CAR_SEATS+' · about '+mins(R.min*SPEED.car), kind:'flat', cap:CAR_SEATS, unit:'car', lo:RATES.car.panglao[0], hi:RATES.car.panglao[1], label:'Seaport–Panglao rate', speed:SPEED.car, note:back, src:RATES.car.src});
+o.push({id:'van', name:'Tourist van', sub:'Whole van, up to 14 · about '+mins(R.min*SPEED.van), kind:'flat', cap:RATES.van.cap, unit:'van', lo:RATES.van.panglao[0], hi:RATES.van.panglao[1], label:'Seaport–Panglao rate', speed:SPEED.van, note:back, src:RATES.van.src});
+}
+if(tagA !== tagB){
+var town = townByName(tagA ? zb.muni : za.muni);
+if(town) o.push({id:'hire', name:'Hired vehicle', sub:'Posted rate to '+town[0]+' · about '+mins(R.min*SPEED.car), kind:'posted', km:town[1], lo:town[2], hi:town[2], town:town[0], speed:SPEED.car,
+note: tagB ? 'The board lists this trip from Tagbilaran. The same rate applies coming back.' : '', src:RATES.town.src});
+} else if(!tagA && !tagB){
+var f = hireFare(R.km);
+o.push({id:'hire', name:'Hired vehicle', sub:'Computed by distance · about '+mins(R.min*SPEED.car), kind:'computed', lo:f.fare, hi:f.fare, f:f, speed:SPEED.car, src:'Computed from the City of Tagbilaran location rates'});
+}
+return o;
+}
+
+/* ---- state ---- */
+function pinAt(lat,lng,label,zone,named){ return {lat:lat, lng:lng, label:label||'Locating…', zone:zone||nearestZone(lat,lng), named:!!named}; }
+var S = {mode:'trip', stage:'from', pax:1, tourPax:2, opt:null, bags:[], hotel:false, pins:{from:null, to:null}, draft:null};
+var LIMITS = {pax:[1,42], tourPax:[1,42]};
+
+/* ---- the center pin: move the map, the pin stays in the middle ---- */
+var REVC = {}, revTimer = null, lastIdle = null;
+function resolvePin(pin){
+var key = pin.lat.toFixed(5)+','+pin.lng.toFixed(5);
+var apply = function(r){
+if(!pin.named) pin.label = r.label;
+var keepPort = pin.zone.port, keepBrgy = pin.named && pin.zone.brgy;
+pin.zone = r.zone; pin.zone.port = keepPort || hav([pin.lat,pin.lng],SEAPORT)<=PORT_RADIUS_KM;
+if(keepBrgy) pin.zone.brgy = keepBrgy;
+drawAddr(); calc(true);
+};
+if(REVC[key]) return apply(REVC[key]);
+E.reverse(pin.lat,pin.lng).then(function(r){ REVC[key]=r; apply(r); }, function(){
+pin.zone.guessed=false; if(pin.label==='Locating…') pin.label='Pinned location'; drawAddr(); calc(true);
+});
+}
+function onMoveStart(){ if(S.stage==='rides') return; $('#hf-cpin').classList.add('up'); }
+function onMoveEnd(lat,lng){
+$('#hf-cpin').classList.remove('up');
+if(S.stage==='rides') return;
+var d = S.draft;
+if(d && hav([d.lat,d.lng],[lat,lng]) < 0.012) return; /* barely moved, or we moved it ourselves */
+if(S.stage==='to' && !S.pins.to && !d && S.pins.from && hav([S.pins.from.lat,S.pins.from.lng],[lat,lng]) < 0.012) return; /* wait until they move away from the pick-up */
+clearTimeout(revTimer);
+S.draft = pinAt(lat,lng);
+S.draft.zone.port = hav([lat,lng],SEAPORT)<=PORT_RADIUS_KM;
+if(S.draft.zone.port){ S.draft.label='Tagbilaran City Seaport'; S.draft.named=true; }
+drawAddr(); $('#hf-confirm').disabled = false; /* a pin is down: confirm works without waiting for the address lookup */
+var mine = S.draft;
+revTimer = setTimeout(function(){ if(S.draft===mine) resolvePin(mine); }, 550);
+}
+function startStage(k){
+S.stage = k;
+var base = S.pins[k] || (k==='to' && S.pins.from ? S.pins.from : null);
+S.draft = S.pins[k] ? JSON.parse(JSON.stringify(S.pins[k])) : null;
+if(map){
+E.marker('from', k==='from' ? null : S.pins.from);
+E.marker('to', k==='to' ? null : S.pins.to);
+E.route(null);
+var c = base ? [base.lat,base.lng] : SEAPORT;
+E.pan(c[0],c[1],16);
+if(!S.draft){ setTimeout(function(){ var cc=E.center(); onMoveEnd(cc[0],cc[1]); }, 300); }
+}
+calc(true);
+var inp = $('#hf-q'); inp.value='';
+}
+function confirmStage(){
+var k = S.stage; if(k==='rides' || !S.draft) return;
+S.pins[k] = S.draft; S.draft = null;
+if(S.pins[k].zone.guessed) resolvePin(S.pins[k]);
+if(k==='from' && !S.pins.to) return startStage('to');
+S.stage = 'rides'; showRide(true); calc();
+}
+function onPinDragged(k, lat, lng){
+var pin = pinAt(lat,lng); pin.zone.port = hav([lat,lng],SEAPORT)<=PORT_RADIUS_KM;
+if(pin.zone.port){ pin.label='Tagbilaran City Seaport'; pin.named=true; }
+S.pins[k] = pin; drawAddr(); resolvePin(pin); showRide(false); calc();
+}
+/* tap/click on the map = drop the pin being edited right there (A, then B), like Google Maps */
+var lastTap = 0;
+function onMapTap(lat, lng){
+if(ADD.open){ ADD.spot(lat, lng); return; }
+if(S.stage==='rides' || Date.now()-lastTap < 400) return; /* after both pins: drag them or use Change */
+lastTap = Date.now(); clearTimeout(revTimer);
+var pin = pinAt(lat,lng); pin.zone.port = hav([lat,lng],SEAPORT)<=PORT_RADIUS_KM;
+if(pin.zone.port){ pin.label='Tagbilaran City Seaport'; pin.named=true; }
+S.draft = pin; confirmStage();
+}
+function showRide(fit){
+if(!map || !S.pins.from || !S.pins.to) return;
+E.marker('from', S.pins.from, true); E.marker('to', S.pins.to, true);
+var R = routeFor(S.pins.from, S.pins.to);
+E.route(R.geo, R.how==='road');
+if(fit) fitKey = R; /* fit now, and once more when the road route arrives */
+if(fit || (fitKey===R && R.how!=='loading')){ E.fit(R.geo.concat([[S.pins.from.lat,S.pins.from.lng],[S.pins.to.lat,S.pins.to.lng]])); if(R.how!=='loading') fitKey = ''; }
+}
+var fitKey = '';
+function drawAddr(){
+['from','to'].forEach(function(k){
+var live = (S.stage===k && S.draft) ? S.draft : S.pins[k];
+var el = $('#hf-a-'+k);
+el.querySelector('.v').textContent = live ? live.label : (k==='from' ? 'Set your pick-up' : 'Set your drop-off');
+el.classList.toggle('on', S.stage===k);
+el.querySelector('.chg').hidden = S.stage===k || !S.pins[k];
+});
+}
+
+/* ---- search (fills the pin for the current step) ---- */
+(function(){
+var inp=$('#hf-q'), list=$('#hf-s'), items=[], active=-1, timer=null, seq=0, note='', ctl=null, cache={}, lastNet=0, enterWait=false;
+var NONE='No places found in Bohol', OFF='Couldn’t reach the map search. Check your connection, or tap the map on your spot.';
+function render(){
+var open = !!(items.length || note);
+list.hidden=!open; inp.setAttribute('aria-expanded', open);
+list.innerHTML = items.map(function(it,i){ return '<li role="option" id="hf-o'+i+'" data-i="'+i+'" aria-selected="'+(i===active)+'">'+esc(it.name)+'<small>'+esc(it.sub||'')+'</small></li>'; }).join('') +
+(note ? '<li class="by" role="status" style="text-align:left;font-size:14px">'+esc(note)+'</li>' : '');
+var a = active>-1 && list.querySelector('#hf-o'+active); if(a && a.scrollIntoView) a.scrollIntoView({block:'nearest'});
+inp.setAttribute('aria-activedescendant', a ? 'hf-o'+active : '');
+}
+function stop(){ clearTimeout(timer); if(ctl){ ctl.abort(); ctl=null; } }
+function merge(loc, rs){
+var names = loc.map(function(p){ return p.name.toLowerCase(); });
+return loc.concat((rs||[]).filter(function(r){ return names.indexOf(r.name.toLowerCase())<0; })).slice(0,8);
+}
+/* sets the pin being edited (A or B) through the normal confirm step, so A moves straight on to B */
+function choose(it){
+if(!it) return; stop(); seq++; enterWait=false; items=[]; note=''; render(); inp.value=''; inp.blur();
+if(S.stage==='rides') startStage('to');
+var go = function(p, label, zone){
+var pin = pinAt(p.lat, p.lng, label, zone ? JSON.parse(JSON.stringify(zone)) : null, true);
+if(!zone) pin.zone.port = hav([p.lat,p.lng],SEAPORT)<=PORT_RADIUS_KM;
+S.draft = pin; drawAddr();
+if(map) E.pan(p.lat, p.lng, 17);
+var wasFrom = S.stage==='from';
+confirmStage(); /* saves S.pins[stage]; looks up the town/barangay when needed; A → B, or B → rides */
+if(wasFrom && S.stage==='to'){ $('#hf-bubble').textContent='Pick-up set. Now search or tap the map for your drop-off';
+if(window.matchMedia && matchMedia('(hover:hover)').matches) inp.focus(); }
+};
+if(it.zone) go(it, it.label || (it.zone.brgy ? it.name+', Tagbilaran' : it.name), it.zone);
+else it.get().then(function(p){ go(p, it.label || it.name, null); }, function(){ $('#hf-bubble').textContent='That place couldn’t be loaded. Try another search.'; });
+}
+function show(){
+if(enterWait && items.length){ return choose(items[0]); }
+if(document.activeElement===inp || enterWait) render();
+enterWait=false;
+}
+function update(){
+var q=inp.value.trim().toLowerCase(), my=++seq; active=-1; stop(); enterWait=false;
+var loc = q ? localMatch(q).slice(0,5) : [];
+items = loc; note='';
+if(q.length<3){ if(q && !loc.length) note='Keep typing…'; return render(); }
+if(cache[q]){ items=merge(loc, cache[q]); note = items.length ? '' : NONE; return render(); }
+note='Searching…'; render();
+/* wait for a pause in typing (and never more than about one request a second) */
+timer = setTimeout(function(){
+lastNet = Date.now();
+ctl = window.AbortController ? new AbortController() : null;
+var sig = ctl && ctl.signal, eng = E || O;
+eng.search(q, sig).catch(function(e){ if(sig && sig.aborted) throw e; return Promise.reject(e); }).then(function(rs){
+if(my!==seq) return; ctl=null; cache[q]=rs; items=merge(loc, rs); note = items.length ? '' : NONE; show();
+}, function(){
+if(my!==seq) return; ctl=null; note = loc.length ? 'Map search is offline. Showing saved places only.' : OFF; show();
+});
+}, Math.max(550, 1100-(Date.now()-lastNet)));
+}
+inp.addEventListener('blur', function(){ setTimeout(function(){ if(document.activeElement!==inp){ items=[]; note=''; render(); } }, 180); });
+inp.addEventListener('input', update);
+inp.addEventListener('search', function(){ if(!inp.value) update(); }); /* the × clear button */
+inp.addEventListener('focus', function(){ if(inp.value.trim()) update(); });
+inp.addEventListener('keydown', function(e){
+var n = items.length;
+if(e.key==='ArrowDown'){ e.preventDefault(); if(list.hidden) return update(); if(n){ active=(active+1)%n; render(); } }
+else if(e.key==='ArrowUp'){ e.preventDefault(); if(n){ active=active<=0 ? n-1 : active-1; render(); } }
+else if(e.key==='Enter'){ e.preventDefault(); if(n) choose(items[active>-1?active:0]); else if(note==='Searching…') enterWait=true; }
+else if(e.key==='Escape'){ e.preventDefault(); stop(); seq++; enterWait=false; items=[]; note=''; active=-1; render(); }
+});
+list.addEventListener('mousedown', function(e){ var li=e.target.closest('li[data-i]'); if(li){ e.preventDefault(); choose(items[+li.dataset.i]); } });
+/* tapping the A or B row edits that pin: put the cursor in the search box for it */
+root.querySelectorAll('.addr').forEach(function(row){
+row.addEventListener('click', function(){ var k = row.id==='hf-a-from' ? 'from' : 'to';
+setTimeout(function(){ if(S.stage===k && !$('#hf-q-wrap').hidden) inp.focus(); }, 0); });
+});
+})();
+
+/* ---- map start-up ---- */
+var map = null;
+function switchToOSM(why){
+ENGINE_NOTE = why || '';
+var el = $('#hf-map'); el.innerHTML=''; var fresh = el.cloneNode(false); el.parentNode.replaceChild(fresh, el);
+map = null; E = O;
+O.load().then(function(){ O.init(fresh, SEAPORT); map = O.map; if(S.stage==='rides'){ showRide(true); calc(true); } else startStage(S.stage); },
+function(){ fresh.innerHTML='<div class="empty-opts" style="margin:16px">The map couldn\'t load. You can still search for your pick-up and drop-off above.</div>'; });
+}
+function bootMap(){ switchToOSM(''); }
+
+/* ---- controls ---- */
+$('#hf-confirm').onclick = confirmStage;
+root.querySelectorAll('.addr').forEach(function(row){
+var k = row.id==='hf-a-from' ? 'from' : 'to';
+row.addEventListener('click', function(){ if(S.stage!==k && (S.pins[k] || k===S.stage || (k==='from'))) startStage(k); });
+row.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); startStage(k); } });
+});
+$('#hf-swap').onclick = function(){ if(!S.pins.from || !S.pins.to) return; var t=S.pins.from; S.pins.from=S.pins.to; S.pins.to=t; S.stage='rides'; drawAddr(); showRide(true); calc(); };
+$('#hf-locate').onclick = function(){
+var b=$('#hf-bubble');
+if(!navigator.geolocation){ b.textContent='Location isn’t available on this device.'; return; }
+if(S.stage==='rides') startStage('from');
+b.textContent='Finding you…';
+navigator.geolocation.getCurrentPosition(function(pos){ if(!map) return; E.pan(pos.coords.latitude, pos.coords.longitude, 17); setTimeout(function(){ var c=E.center(); S.draft=null; onMoveEnd(c[0],c[1]); calc(true); }, 400); },
+function(err){ b.textContent = err && err.code===1 ? 'Location is blocked. Tap the map or search instead.' : 'Couldn’t find your location. Tap the map or search instead.'; }, {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
+};
+$('#hf-tour').innerHTML = RATES.tour.list.map(function(d,i){return '<option value="'+i+'">'+d[0]+(d[1]==='sea'?' · by group size':' · '+peso(d[1])+(d[2]?' + fuel':''))+'</option>';}).join('');
+root.querySelectorAll('[data-stepper]').forEach(function(el){
+var key = el.getAttribute('data-stepper');
+el.innerHTML = '<button type="button" aria-label="One less">−</button><output aria-live="polite"></output><button type="button" aria-label="One more">+</button>';
+var b = el.querySelectorAll('button');
+b[0].onclick = function(){ S[key] = Math.max(LIMITS[key][0], S[key]-1); calc(); };
+b[1].onclick = function(){ S[key] = Math.min(LIMITS[key][1], S[key]+1); calc(); };
+});
+function bagFee(kg){
+if(!(kg>0) || kg<10) return 0;
+for(var i=0;i<RATES.trike.luggage.length;i++){ var t=RATES.trike.luggage[i]; if(kg<=t[1]) return t[2]; }
+return null;
+}
+var feeTxt = function(f){ return f===null?'Ask desk':(f?peso(f):'Free'); };
+function drawBags(){
+$('#hf-bags').innerHTML = S.bags.map(function(kg,i){
+return '<div class="bag"><span class="bn">Bag '+(i+1)+'</span>'+
+'<label class="sr" for="hf-bag-'+i+'">Bag '+(i+1)+' weight in kg</label>'+
+'<input type="number" id="hf-bag-'+i+'" data-i="'+i+'" min="0" max="200" step="0.5" value="'+(kg||'')+'" placeholder="kg" inputmode="decimal">'+
+'<span class="fee">'+feeTxt(bagFee(kg))+'</span>'+
+'<button type="button" class="rm" data-rm="'+i+'" aria-label="Remove bag '+(i+1)+'">×</button></div>';
+}).join('');
+}
+$('#hf-add-bag').onclick = function(){ S.bags.push(15); drawBags(); calc(); var ins=root.querySelectorAll('#hf-bags input'); ins[ins.length-1].focus(); ins[ins.length-1].select(); };
+$('#hf-bags').addEventListener('input', function(e){
+if(!e.target.matches('input')) return;
+var i=+e.target.dataset.i; S.bags[i]=parseFloat(e.target.value)||0;
+e.target.parentNode.querySelector('.fee').textContent = feeTxt(bagFee(S.bags[i])); calc(true);
+});
+$('#hf-bags').addEventListener('click', function(e){ var r=e.target.closest('[data-rm]'); if(!r) return; S.bags.splice(+r.dataset.rm,1); drawBags(); calc(); });
+root.querySelectorAll('.mode').forEach(function(b){ b.onclick = function(){ S.mode=b.dataset.mode; calc(); if(S.mode==='trip' && E===O && map) setTimeout(function(){ map.invalidateSize(); },50); }; });
+$('#hf-tour').addEventListener('change', function(){ calc(); });
+$('#hf-solo').addEventListener('change', function(){ calc(); });
+$('#hf-hotel').addEventListener('change', function(){ S.hotel=this.checked; calc(); });
+$('#hf-opts').addEventListener('click', function(e){ var b=e.target.closest('[data-opt]'); if(!b) return; S.opt=b.dataset.opt; calc(); });
+$('#hf-opts').addEventListener('keydown', function(e){
+if(['ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].indexOf(e.key)<0) return;
+var bs=[].slice.call(root.querySelectorAll('[data-opt]')), i=bs.indexOf(document.activeElement); if(i<0) return;
+e.preventDefault(); var n=bs[(i+(e.key==='ArrowDown'||e.key==='ArrowRight'?1:bs.length-1))%bs.length]; S.opt=n.dataset.opt; calc(); root.querySelector('[data-opt="'+S.opt+'"]').focus();
+});
+
+/* ---- calculation ---- */
+var lastText='', tbarReady=false, ticketSeen=false;
+/* phones: the ticket sits below the form, so a bar at the bottom shows the total until the ticket is on screen */
+function tbarShow(){ $('#hf-tbar').hidden = !tbarReady || ticketSeen; }
+if(window.IntersectionObserver) new IntersectionObserver(function(es){ var e=es[es.length-1]; ticketSeen = e.isIntersecting || e.boundingClientRect.top<0; tbarShow(); }).observe($('#hf-ticket'));
+$('#hf-tbar').onclick = function(){ $('#hf-ticket').scrollIntoView({behavior:'smooth', block:'start'}); };
+function calc(quiet){
+root.querySelectorAll('.mode').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.mode===S.mode); });
+root.querySelectorAll('[data-pane]').forEach(function(p){ p.hidden = p.dataset.pane!==S.mode; });
+root.querySelectorAll('[data-stepper]').forEach(function(el){ el.querySelector('output').textContent = S[el.dataset.stepper]; });
+
+var route='', lines=[], lo=NaN, hi=NaN, pax=1, notes=[], warn=false, src='', stamp='OFFICIAL<br>RATE', pp='', trikeOn=false, hotelOn=false, estTxt='';
+var L1 = function(k,v){ lines.push([k,v]); };
+
+if(S.mode==='trip'){
+drawAddr();
+var stg = S.stage, ride = stg==='rides';
+var cp = $('#hf-cpin'); cp.hidden = ride; cp.className = 'cpin '+(stg==='to'?'b':'a')+(cp.classList.contains('up')?' up':'');
+cp.querySelector('.hh-pin').textContent = stg==='to' ? 'B' : 'A';
+$('#hf-confirm').hidden = ride;
+$('#hf-confirm').textContent = stg==='to' ? 'Confirm drop-off' : 'Confirm pick-up';
+$('#hf-confirm').disabled = !S.draft;
+$('#hf-q').placeholder = stg==='to' ? 'Where to? Search a place' : 'Where are you? Search a place';
+$('#hf-q-wrap').hidden = ride;
+$('#hf-swap').hidden = !ride;
+$('#hf-bubble').hidden = false;
+if(ride) $('#hf-bubble').textContent = 'Drag A or B to adjust, or tap a pin to move it';
+if(!ride) $('#hf-bubble').textContent = stg==='to' ? 'Tap the map to set your drop-off' : 'Tap the map to set your pick-up';
+root.querySelector('[data-rides]').hidden = !ride;
+$('#hf-engine').textContent = ENGINE_NOTE; $('#hf-engine').hidden = !ENGINE_NOTE;
+
+var A=S.pins.from, B=S.pins.to; pax=S.pax;
+if(!ride || !A || !B){
+route = stg==='to' ? 'Where to?' : 'Where are you?';
+$('#hf-chips').hidden = true; $('#hf-rpref').hidden = true;
+if(A && stg==='to'){ L1('Pick-up', A.label); src = 'Next: tap the map on your drop-off, or search for it. Your fare shows here.'; }
+else src = 'Step 1: tap the map on your pick-up, or search for it. Step 2: do the same for your drop-off, and your fare shows here.';
+} else {
+var R = routeFor(A,B);
+showRide(false);
+var same = hav([A.lat,A.lng],[B.lat,B.lng]) < 0.05;
+$('#hf-chips').hidden = false;
+$('#hf-chip-km').textContent = same ? 'Same spot' : (R.how==='road'?'':'≈ ')+km1(R.km);
+$('#hf-chip-min').textContent = R.how==='loading' ? 'Finding route…' : 'about '+mins(R.min)+(R.traffic?' with traffic':' by car');
+$('#hf-chip-min').hidden = same;
+var many = !same && R.alts && R.alts.length > 1 && R.alts.some(function(x){ return Math.abs(x.km-R.alts[0].km) > 0.05; });
+$('#hf-rpref').hidden = !many;
+root.querySelectorAll('#hf-rpref button').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.r===ROUTE_PREF); });
+route = A.label.split(',')[0]+' → '+B.label.split(',')[0];
+var opts = same ? [] : rideOptions(A,B,R,pax);
+if(!opts.some(function(o){return o.id===S.opt;})) S.opt = opts.length ? (opts.filter(function(o){return o.id==='trike';})[0]||opts.filter(function(o){return o.id!=='moto';})[0]||opts[0]).id : null;
+$('#hf-opts').innerHTML = same ? '<div class="empty-opts">Pick-up and drop-off are in the same spot. Change one of them to see fares.</div>' :
+opts.map(function(o){
+var amt = o.kind==='trike' ? peso(o.rate)+'/person' : (o.kind==='moto' ? peso(o.per)+'/rider' : range(o.lo*(o.cap?Math.ceil(pax/o.cap):1), o.hi*(o.cap?Math.ceil(pax/o.cap):1)));
+return '<button type="button" class="opt" role="radio" data-opt="'+o.id+'" aria-checked="'+(o.id===S.opt)+'" tabindex="'+(o.id===S.opt?0:-1)+'">'+
+'<span class="dot"></span><span><b>'+o.name+'</b><small>'+o.sub+'</small></span><span class="amt">'+amt+'</span></button>';
+}).join('');
+if(!A.zone.bohol || !B.zone.bohol){ notes.push('One of your pins looks like it\'s outside Bohol. These rates only cover trips within Bohol.'); warn=true; }
+if(A.zone.guessed || B.zone.guessed) notes.push('Checking which town and barangay your pins are in…');
+
+var o = opts.filter(function(x){return x.id===S.opt;})[0];
+if(o){
+src=o.src; route=o.name+': '+route;
+L1(R.how==='road'?'Road route':(R.how==='loading'?'Route (finding…)':'Route (estimate)'), km1(R.km)+' · about '+mins(R.min*o.speed));
+L1('Rule used', o.kind==='trike' ? (o.tf?'Distance rule from the pier fares':'Posted pier fare board') : o.kind==='moto' ? 'Distance rule (reference guide)' :
+o.kind==='flat' ? 'Posted seaport fare board' : o.kind==='posted' ? 'Posted location rate' : 'Distance rule from the location rates');
+if(o.note) notes.push(o.note);
+if(o.kind==='trike'){
+trikeOn=true;
+var canSolo=pax<RATES.trike.min, solo=$('#hf-solo');
+$('#hf-solo-wrap').hidden=!canSolo; if(!canSolo) solo.checked=false;
+var seats=(canSolo&&solo.checked)?RATES.trike.min:pax, trikes=Math.ceil(pax/RATES.trike.max);
+if(o.tf){
+stamp='COMPUTED<br>BY DISTANCE';
+L1('First km', peso(TRIKE.base));
+if(o.tf.extra>0) L1('Succeeding '+km1(o.tf.extra)+' × '+peso(TRIKE.perKm), peso(Math.round(o.tf.extra*TRIKE.perKm)));
+L1('Fare per person (nearest ₱5)', peso(o.rate));
+notes.push('The city only posts tricycle fares from the pier, so this one is computed from those fares using the road distance. Agree on the fare with the driver before you ride.');
+} else L1('Pier fare to '+o.brgy, peso(o.rate)+' per person');
+L1(seats===pax ? pax+' passenger'+(pax>1?'s':'') : pax+' rider'+(pax>1?'s':'')+', paying 3 seats', peso(o.rate*seats));
+if(trikes>1) L1('Tricycles needed', trikes);
+var lug=0, ask=0; S.bags.forEach(function(kg){ var f=bagFee(kg); if(f===null) ask++; else lug+=f; });
+if(S.bags.length) L1('Luggage ('+S.bags.length+' item'+(S.bags.length>1?'s':'')+')', lug?peso(lug):'Free');
+lo=hi=o.rate*seats+lug;
+if(canSolo&&!solo.checked) notes.push('The posted minimum is 3 passengers per tricycle. Shared, you pay '+peso(o.rate)+' each but may wait for other riders. Tick the box below to see the fare for leaving right away.');
+if(trikes>1) notes.unshift('Your group of '+pax+' needs '+trikes+' tricycles (max 4 per tricycle).');
+if(ask){ notes.push('Items over 50 kg aren\'t on the luggage board, so ask the dispatch desk for that fee.'); warn=true; }
+if(pax>1) pp='About '+peso(Math.ceil(lo/pax))+' each, luggage included';
+}
+else if(o.kind==='moto'){
+stamp='REFERENCE<br>RATE';
+o.mf.parts.forEach(function(p){ L1(p[0], peso(p[1])); });
+if(pax>1) L1('Motorcycles needed', pax);
+lo=hi=o.per*pax;
+if(pax>1) pp=peso(o.per)+' per rider';
+notes.push('Bohol has no posted motorcycle taxi fare, so this uses the government\'s motorcycle taxi fare guide for Metro Cebu as a fair reference. Always agree on the fare before you ride, and wear a helmet. Carry-on bags only.');
+}
+else {
+var units=o.cap?Math.ceil(pax/o.cap):1;
+if(o.kind==='flat'){
+hotelOn=!!o.hotelable;
+L1('Fare per '+(o.unit||'van')+' ('+o.label+')', range(o.lo,o.hi));
+if(units>1){ L1((o.unit==='car'?'Cars':'Vans')+' needed', units); notes.unshift('A group of '+pax+' needs '+units+' '+(o.unit==='car'?'cars':'vans')+' ('+o.cap+' seats each).'); }
+if(o.lo!==o.hi) notes.push('The board shows a price range. The final amount depends on the exact drop-off, so agree on the price before you load your bags.');
+}
+if(o.kind==='posted') L1('Posted rate, Tagbilaran to '+o.town+' ('+o.km+' km)', peso(o.lo));
+if(o.kind==='computed'){
+stamp='COMPUTED<br>BY DISTANCE';
+L1('Base fare, first '+BASE_KM+' km', peso(FORMULA.base));
+if(o.f.extra>0) L1('Succeeding '+km1(o.f.extra)+' × '+peso(FORMULA.perKm), peso(Math.round(o.f.extra*FORMULA.perKm)));
+L1('Rounded to the nearest ₱'+ROUND_TO, peso(o.f.fare));
+notes.push('No board lists this trip, so the fare is computed from the city\'s own location rates using the road distance. Agree on the price with your driver before you leave.');
+}
+lo=o.lo*units; hi=o.hi*units;
+if(pax>1) pp='About '+range(Math.ceil(lo/pax),Math.ceil(hi/pax))+' each for '+pax+' people';
+}
+if(R.how==='loading') notes.push('Finding the road route… the distance and fare update in a moment.');
+if(R.how==='est') estTxt='Estimated: the route service couldn\'t be reached, so distance and time are estimates. The fare uses the posted rate or distance rule shown.';
+if(R.how==='est'){ notes.push('We couldn\'t reach the route service, so the distance and time are estimates.'); warn=true; }
+} else { stamp='NO<br>RATE'; src='City of Tagbilaran fare boards'; }
+}
+root.querySelector('[data-trike-only]').hidden=!trikeOn;
+$('#hf-hotel-wrap').hidden=!hotelOn;
+}
+else {
+var t=RATES.tour.list[+$('#hf-tour').value]; pax=S.tourPax; src=RATES.tour.src;
+route='Van tour: '+t[0];
+var vans=Math.ceil(pax/RATES.tour.cap);
+if(t[1]==='sea'){
+var tier=RATES.tour.sea.filter(function(s){return pax>=s[0]&&pax<=s[1];})[0];
+$('#hf-tour-hint').textContent='The Sea Tour is priced by group size, for groups of 1 to 10.';
+if(tier){ L1('Group of '+tier[0]+'–'+tier[1], peso(tier[2])); lo=hi=tier[2]; }
+else { notes.push('The Sea Tour board only lists groups of up to 10. For bigger groups, ask the dispatch desk.'); warn=true; }
+} else {
+$('#hf-tour-hint').textContent='One van seats up to 14 passengers, counted without luggage.';
+L1('Rate per van', peso(t[1])+(t[2]?' + fuel':''));
+if(vans>1){ L1('Vans needed', vans); notes.unshift('A group of '+pax+' needs '+vans+' vans (14 seats each).'); }
+lo=hi=t[1]*vans;
+if(t[2]){ notes.push('Fuel isn\'t included in the "Anywhere in Bohol" rate. Agree on the fuel cost with the driver before you leave.'); warn=true; }
+}
+L1('Passengers', pax);
+if(pax>1&&!isNaN(lo)) pp='About '+range(Math.ceil(lo/pax),Math.ceil(hi/pax))+' each for '+pax+' people';
+}
+
+var totalTxt = isNaN(lo) ? (S.mode==='trip' ? '—' : 'Ask the desk') : range(lo,hi);
+$('#hf-route').textContent=route;
+$('#hf-stamp').innerHTML=stamp; $('#hf-stamp').hidden = S.mode==='trip' && S.stage!=='rides';
+$('#hf-lines').innerHTML=lines.map(function(l){return '<div class="t-line"><span>'+esc(l[0])+'</span><span>'+esc(l[1])+'</span></div>';}).join('');
+$('#hf-lines').hidden=!lines.length;
+$('#hf-total').textContent=totalTxt;
+$('#hf-pp').textContent=pp; $('#hf-pp').hidden=!pp;
+$('#hf-src').textContent=(S.mode==='trip'&&S.stage!=='rides') ? src : (estTxt?estTxt+' ':'')+'Source: '+src;
+$('#hf-tbar-v').textContent=totalTxt; tbarReady = !isNaN(lo); tbarShow();
+var n=$('#hf-note'); n.hidden=!notes.length; n.textContent=notes.join(' '); n.classList.toggle('warn',warn);
+
+lastText='Happy Hobby BHL Fare Check\n'+route+'\n'+lines.map(function(l){return l[0]+': '+l[1];}).join('\n')+
+'\nTotal fare: '+totalTxt+(pp?'\n'+pp:'')+(estTxt?'\n'+estTxt:'')+'\nSource: '+src+'\nhappyhobbybhl.com';
+if(S.mode==='trip' && S.stage!=='rides') lastText='';
+if(!quiet){ var tk=$('#hf-ticket'); tk.classList.remove('print'); void tk.offsetWidth; tk.classList.add('print'); }
+}
+
+$('#hf-copy').onclick = function(){
+var btn=this, done=function(ok){ btn.textContent=ok?'Copied':'Copy failed'; setTimeout(function(){btn.textContent='Copy fare';},1600); };
+if(!lastText){ btn.textContent='Set both pins first'; setTimeout(function(){btn.textContent='Copy fare';},1600); return; }
+function fallback(){ try{ var ta=document.createElement('textarea'); ta.value=lastText; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); var ok=document.execCommand('copy'); ta.remove(); return ok; }catch(e){ return false; } }
+if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(lastText).then(function(){done(true);},function(){done(fallback());}); }
+else done(fallback());
+};
+$('#hf-reset').onclick = function(){
+S.pax=1; S.tourPax=2; S.opt=null; S.bags=[]; S.hotel=false; S.pins={from:null,to:null}; S.draft=null;
+$('#hf-tour').value=0; $('#hf-solo').checked=false; $('#hf-hotel').checked=false; drawBags(); startStage('from'); calc();
+};
+
+/* ---- rate boards ---- */
+function board(title, sub, head, rows){
+return '<div class="board"><h3>'+title+'</h3>'+(sub?'<div class="sub">'+sub+'</div>':'')+
+'<table><thead><tr>'+head.map(function(h,i){return '<th'+(i?' class="num"':'')+'>'+h+'</th>';}).join('')+'</tr></thead><tbody>'+
+rows.map(function(r){return '<tr data-q="'+esc((title+' '+r[0]).toLowerCase())+'">'+r.map(function(c,i){return '<td'+(i?' class="num"':'')+'>'+c+'</td>';}).join('')+'</tr>';}).join('')+
+'</tbody></table></div>';
+}
+var trf = function(R){ return [['Panglao',range(R.panglao[0],R.panglao[1])],['Within Tagbilaran',range(R.city[0],R.city[1])],['City hotels',range(R.hotel[0],R.hotel[1])]]; };
+var M = RATES.moto, mrows = [['First '+M.firstKm+' km', peso(M.firstFare)]], mfrom = M.firstKm;
+M.tiers.forEach(function(t){ mrows.push([t[0]>=9999 ? 'Beyond '+mfrom+' km' : mfrom+'–'+t[0]+' km', peso(t[1])+' per km']); mfrom=t[0]; });
+var html='';
+html += board('Tricycle from the pier','Per person · 3 to 4 passengers · Ordinance No. C-420',['Destination','Fare'], RATES.trike.dest.map(function(d){return [d[0], peso(d[1])];}));
+html += board('Tricycle luggage and cargo','Per item · Ordinance No. C-247, Sec. 74(b)',['Weight','Fee'], [['Under 10 kg','Free']].concat(RATES.trike.luggage.map(function(t){return [t[0]+'–'+t[1]+' kg', peso(t[2])];})));
+html += board('Motorcycle taxi','Per rider · reference rate, not posted in Bohol',['Distance','Fare'], mrows);
+html += board('Tourist sedan or car from the seaport','Whole car',['Destination','Fare'], trf(RATES.car));
+html += board('Van from the seaport','Whole van · up to 14 passengers without luggage',['Destination','Fare'], trf(RATES.van));
+html += board('Van tours','Whole van · up to 14 passengers without luggage',['Tour','Rate'],
+RATES.tour.list.filter(function(t){return t[1]!=='sea';}).map(function(t){return [t[0], peso(t[1])+(t[2]?' + fuel':'')];})
+.concat(RATES.tour.sea.map(function(s){return ['Sea Tour, '+s[0]+'–'+s[1]+' people', peso(s[2])];})));
+html += board('Location rates from Tagbilaran','Whole vehicle · posted by the City of Tagbilaran',['Town','km','Fare'], RATES.town.list.map(function(m){return [m[0], m[1], peso(m[2])];}));
+$('#hf-boards').innerHTML = html;
+$('#hf-filter').addEventListener('input', function(){
+var q=this.value.trim().toLowerCase(), any=false;
+root.querySelectorAll('.board').forEach(function(b){
+var shown=0;
+b.querySelectorAll('tbody tr').forEach(function(tr){ var hit=!q||tr.dataset.q.indexOf(q)>-1; tr.hidden=!hit; tr.classList.toggle('hit',!!q&&hit); if(hit) shown++; });
+b.hidden=!shown; if(shown) any=true;
+});
+$('#hf-empty').style.display = any?'none':'block';
+});
+
+$('#hf-how').textContent = 'Hired vehicles: the city only posts rates from Tagbilaran. For trips between two other towns, we use the same pattern those rates follow: '+
+peso(FORMULA.base)+' for the first '+BASE_KM+' km, plus '+peso(FORMULA.perKm)+' for every succeeding kilometer, rounded to the nearest ₱'+ROUND_TO+
+'. It\'s worked out from all '+RATES.town.list.length+' posted location rates, so it updates on its own if the city changes them.';
+$('#hf-how-moto').textContent = 'Motorcycle taxis: Bohol has no posted rate yet, so we use the government\'s motorcycle taxi fare guide for Metro Cebu: '+
+peso(M.firstFare)+' for the first '+M.firstKm+' km, '+peso(M.tiers[0][1])+' per km up to '+M.tiers[0][0]+' km, and '+peso(M.tiers[1][1])+' per km after that, for one rider.';
+if(CHECKED) $('#hf-checked').textContent = ' Rates last checked '+CHECKED+'.';
+
+
+$('#hf-how-trike').textContent = peso(TRIKE.base)+' per person for the first km, plus '+peso(TRIKE.perKm)+' for each succeeding km, rounded to the nearest ₱5, for trips up to '+TRIKE_MAX_KM+' km.';
+
+/* ================= Bohol Places sheet: extra places + riders' suggestions =================
+PLACES_API = the "Bohol Places" Google Sheet's Apps Script web app (/exec URL).
+Approved rows join the instant search list; riders' suggestions arrive as "pending". */
+var PLACES_API = 'https://script.google.com/macros/s/AKfycbzzFf1K_0i_O8dPQ7GpRuq-8jUKSnwcx_MLbQwuZ2H7s-s7flmnUI7Z3CSPXAnufZ49/exec';
+var PLACES_KEY = 'hh_bohol_places';
+function addSheetPlaces(list){
+(list||[]).forEach(function(r){
+var lat=+r.lat, lng=+r.lng, nm=String(r.name||'').trim(); if(!nm || !isFinite(lat) || !isFinite(lng)) return;
+if(LOCAL.some(function(p){ return p.name.toLowerCase()===nm.toLowerCase() && Math.abs(p.lat-lat)<0.001; })) return;
+var z = nearestZone(lat,lng), town = MUNI[norm(r.town)] || z.muni; z.muni = town; z.guessed = false; z.bohol = true; z.port = false;
+if(town!=='Tagbilaran') z.brgy = null;
+LOCAL.push({name:nm, sub:(r.type ? r.type+' · ' : '')+(town||'Bohol'), lat:lat, lng:lng, alias:r.alias||'', label:nm+(town?', '+town:''), zone:z});
+});
+}
+try{ var pc = JSON.parse(localStorage.getItem(PLACES_KEY)||'null'); if(pc && pc.places) addSheetPlaces(pc.places); }catch(e){}
+if(PLACES_API) getJSON(PLACES_API, 9000).then(function(j){
+if(!j || !j.ok) return; addSheetPlaces(j.places);
+try{ localStorage.setItem(PLACES_KEY, JSON.stringify({t:Date.now(), places:j.places})); }catch(e){}
+}, function(){});
+
+var ADD = (function(){
+var form=$('#hf-add'), open=$('#hf-add-open'), name=$('#hf-add-name'), note=$('#hf-add-note'), msg=$('#hf-add-msg'), spotEl=$('#hf-add-spot'), send=$('#hf-add-send');
+var A = {open:false, at:null};
+function say(t, cls){ msg.textContent=t||''; msg.className='addp-m'+(cls?' '+cls:''); }
+A.spot = function(lat, lng){
+A.at = [lat, lng]; var z = nearestZone(lat, lng);
+spotEl.textContent = z.bohol ? 'Spot set near '+(z.brgy && z.muni==='Tagbilaran' ? z.brgy+', ' : '')+(z.muni||'Bohol')+'. Tap the map again to move it.' : 'That spot is outside Bohol. Tap a spot in Bohol.';
+if(E && E.pan) E.pan(lat, lng);
+};
+function show(on){
+var bub = $('#hf-bubble');
+if(on && !A.open){ A.bubble = bub.textContent; bub.textContent = 'Tap the map where the new place is'; }
+if(!on && A.open){ bub.textContent = A.bubble || ''; calc(); }
+A.open = on; form.hidden = !on; open.setAttribute('aria-expanded', on); say('');
+if(on){
+var c = S.draft || S.pins[S.stage] || null, ctr = c ? [c.lat,c.lng] : (E && E.center ? E.center() : null);
+if(ctr) A.spot(ctr[0], ctr[1]); else { A.at=null; spotEl.textContent='Tap the map where the place is.'; }
+name.value = ($('#hf-q').value||'').trim(); name.focus();
+}
+}
+open.addEventListener('click', function(){ show(!A.open); });
+$('#hf-add-x').addEventListener('click', function(){ show(false); });
+form.addEventListener('submit', function(e){
+e.preventDefault();
+var nm = name.value.trim(), nt = note.value.trim();
+if(nm.length < 2){ say('Please type the place name.', 'err'); name.focus(); return; }
+if(!A.at || !nearestZone(A.at[0],A.at[1]).bohol){ say('Tap the map where the place is first.', 'err'); return; }
+var lat=A.at[0], lng=A.at[1], z=nearestZone(lat,lng);
+var useIt = function(){
+if(S.stage!=='rides'){ S.draft = pinAt(lat, lng, nm+(z.muni?', '+z.muni:''), z, true); confirmStage(); }
+addSheetPlaces([{name:nm, lat:lat, lng:lng, town:z.muni}]);
+};
+if(!PLACES_API){ useIt(); show(false); return; }
+send.disabled = true; say('Sending…');
+fetch(PLACES_API, {method:'POST', body:JSON.stringify({name:nm, note:nt, lat:lat, lng:lng, town:z.muni, website:$('#hf-add-web').value})})
+.then(function(r){ return r.json(); })
+.then(function(j){
+send.disabled = false;
+if(!j || !j.ok){ say((j && j.error) || 'Couldn’t send. Please try again.', 'err'); return; }
+useIt(); name.value=''; note.value='';
+say('Thanks! We’ll check it and add it to the map for everyone.', 'ok');
+setTimeout(function(){ show(false); }, 2500);
+}, function(){ send.disabled = false; say('Couldn’t send (no connection?). Please try again.', 'err'); });
+});
+return A;
+})();
+
+$('#hf-rpref').addEventListener('click', function(e){
+var b = e.target.closest('button[data-r]'); if(!b || b.dataset.r===ROUTE_PREF) return;
+ROUTE_PREF = b.dataset.r;
+Object.keys(ROUTES).forEach(function(k){ pickRoute(ROUTES[k]); });
+showRide(true); calc(true);
+});
+
+drawBags(); calc(true);
+bootMap();
+})();
+</script>
+
+<div class="hhapp-off" id="hhapp-off" role="status" hidden>You're offline. The map needs internet, but the rate boards and van tours still work.</div>
+<div class="hhapp-bar" id="hhapp-bar" role="dialog" aria-label="Install the app" hidden>
+  <img src="icons/icon-192.png" alt="">
+  <p id="hhapp-msg"><b>Get the Bohol Fare app</b>Check fares from your home screen, even with a weak signal.</p>
+  <button type="button" id="hhapp-install">Install</button>
+  <button type="button" class="x" id="hhapp-close" aria-label="Not now">×</button>
+</div>
+<script>
+(function(){
+  var bar=document.getElementById('hhapp-bar'), msg=document.getElementById('hhapp-msg'),
+      btn=document.getElementById('hhapp-install'), off=document.getElementById('hhapp-off'), deferred=null;
+  var KEY='hhapp-install-dismissed';
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  function dismissed(){ try{ return Date.now() - (+localStorage.getItem(KEY)||0) < 7*864e5; }catch(e){ return false; } }
+  function hide(remember){ bar.hidden=true; if(remember){ try{localStorage.setItem(KEY,String(Date.now()));}catch(e){} } }
+  document.getElementById('hhapp-close').addEventListener('click',function(){ hide(true); });
+
+  /* Android, Chrome, Edge, Samsung Internet: real install prompt */
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault(); deferred=e;
+    if(!standalone && !dismissed()) bar.hidden=false;
+  });
+  btn.addEventListener('click',function(){
+    if(!deferred){ hide(true); return; }
+    deferred.prompt();
+    deferred.userChoice.then(function(){ deferred=null; hide(true); });
+  });
+  window.addEventListener('appinstalled',function(){ hide(true); });
+
+  /* iPhone and iPad Safari: no prompt exists, so show the Add to Home Screen steps */
+  var ua=navigator.userAgent, iOS=/iPad|iPhone|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  if(iOS && !standalone && !dismissed()){
+    msg.innerHTML='<b>Add Bohol Fare to your Home Screen</b>Tap <svg class="hhapp-share" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 10V1M3.5 4.5L7 1l3.5 3.5M2 7v8h10V7"/></svg> Share, then “Add to Home Screen”.';
+    btn.textContent='Got it'; bar.hidden=false;
+  }
+
+  /* offline note */
+  function net(){ off.hidden = navigator.onLine; }
+  window.addEventListener('online',net); window.addEventListener('offline',net); net();
+
+  /* service worker: makes it installable and lets it open without a signal */
+  if('serviceWorker' in navigator && location.protocol==='https:'){
+    window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js'); });
+  }
+})();
+</script>
+</body>
+</html>
